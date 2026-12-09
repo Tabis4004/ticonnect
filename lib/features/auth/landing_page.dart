@@ -108,21 +108,22 @@ class _LandingPageState extends State<LandingPage> {
         cta: 'Je propose mes services',
         onTap: (c) => _signUp(c, role: 'worker'),
       ),
+      // Côté candidats : les employeurs ont leur bannière plus bas.
       if (emplois)
       _Profile(
         photo: _emplois,
-        tag: 'Emplois',
+        tag: 'Jobs',
         color: const Color(0xFF7A2E4A),
-        title: 'Tu cherches du personnel ou un emploi ?',
+        title: 'Tu cherches un emploi stable ?',
         text: 'Domestique, nounou, cuisinière, serveur, barman, réceptionniste, gardien : '
-            'les familles et les restaurants trouvent leur personnel, les candidats '
-            'trouvent un poste stable.',
+            'trouve un poste au mois chez une famille, dans un restaurant ou un hôtel, '
+            'pas seulement des missions ponctuelles.',
         points: const [
-          'Candidats : profil et candidatures gratuits',
-          'Employeurs : ta première offre est offerte',
-          'Alerte des candidats du métier dès la publication',
+          'Profil candidat et candidatures gratuits',
+          'Alerte dès qu\'une offre de ton métier paraît',
+          'Ton numéro reste caché jusqu\'à ce que tu sois retenu',
         ],
-        cta: 'Recruter ou postuler',
+        cta: 'Trouver un emploi',
         onTap: (c) => _signUp(c),
       ),
       if (realty)
@@ -226,6 +227,7 @@ class _LandingPageState extends State<LandingPage> {
         4 => 'quatre',
         5 => 'cinq',
         6 => 'six',
+        7 => 'sept',
         _ => '$n',
       };
 
@@ -576,20 +578,20 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   Widget _footer() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 28),
       child: Column(children: [
         if (kIsWeb) ...[
-          const Text('Ticonnect sur ton téléphone',
+          Text('Ticonnect sur ton téléphone',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          const Text('Les alertes de missions, d\'offres et de messages arrivent tout de suite.',
+          SizedBox(height: 4),
+          Text('Les alertes de missions, d\'offres et de messages arrivent tout de suite.',
               textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-          const SizedBox(height: 14),
-          const PlayStoreBadge(height: 56),
-          const SizedBox(height: 28),
+          SizedBox(height: 14),
+          PlayStoreBadge(height: 56),
+          SizedBox(height: 28),
         ],
-        const Text(
+        Text(
           '© Tabis Technology — Lomé, Togo\nPhotos : Gideon Oladimeji, Mugabi Owen, Hush Naidoo, '
           'Kenya Placido, Omar, Chelaxy Designs — Unsplash ; Pexels',
           textAlign: TextAlign.center,
