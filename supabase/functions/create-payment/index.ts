@@ -15,6 +15,8 @@
 //   { purpose: 'subscription', plan, billing_period, provider }
 //   { purpose: 'dealer_plan',   offer_code, provider }
 //   { purpose: 'vehicle_boost', offer_code, vehicle_id, provider }
+//   { purpose: 'employment',    offer_code, job_offer_id?, provider }
+//     (offre d'emploi, pass recruteur ou abonnement Recruteur Pro)
 // `purpose` absent = 'subscription' (compatibilité avec les versions
 // déjà installées de l'application).
 //
@@ -69,7 +71,7 @@ Deno.serve(async (req) => {
     const purpose = String(body.purpose ?? 'subscription');
     const provider = String(body.provider ?? 'geniuspay') as Provider;
 
-    if (!['subscription', 'dealer_plan', 'vehicle_boost'].includes(purpose)) {
+    if (!['subscription', 'dealer_plan', 'vehicle_boost', 'employment'].includes(purpose)) {
       return json({ error: 'Objet de paiement inconnu' }, 400);
     }
     if (!['fedapay', 'geniuspay'].includes(provider)) {
@@ -121,6 +123,44 @@ Deno.serve(async (req) => {
         currency: String(price.currency),
         description: `TiConnect ${label} — abonnement ${periodLabel}`,
         metadata: { plan, billing_period: period },
+      };
+    } else if (purpose === 'employment') {
+      // Module Emplois : offre d'emploi, pass recruteur, Recruteur Pro.
+      const code = String(body.offer_code ?? '');
+      const { data: offerRows } = await admin.rpc('vehicle_offer_price', {
+        p_country: profile.country_code,
+        p_code: code,
+      });
+      const offer = Array.isArray(offerRows) ? offerRows[0] : offerRows;
+      if (!offer?.amount || !['job_offer', 'recruiter_pass', 'recruiter_pro'].includes(offer.kind)) {
+        return json({ error: 'Offre inconnue' }, 404);
+      }
+
+      const metadata: Record<string, string> = { offer_code: code };
+      let description = `TiConnect — ${offer.label}`;
+
+      if (offer.kind === 'job_offer') {
+        const jobOfferId = String(body.job_offer_id ?? '');
+        const { data: jobOffer } = await admin
+          .from('employment_offers')
+          .select('id, employer_id, status, title')
+          .eq('id', jobOfferId)
+          .maybeSingle();
+        if (!jobOffer || jobOffer.employer_id !== user.id) {
+          return json({ error: 'Offre d\'emploi introuvable' }, 404);
+        }
+        if (!['en_attente_paiement', 'retiree', 'expiree', 'publiee'].includes(jobOffer.status)) {
+          return json({ error: 'Cette offre ne peut pas être payée' }, 409);
+        }
+        metadata.job_offer_id = jobOffer.id;
+        description = `TiConnect — Offre d'emploi : ${jobOffer.title}`;
+      }
+
+      charge = {
+        amount: Number(offer.amount),
+        currency: String(offer.currency),
+        description,
+        metadata,
       };
     } else {
       // Offres annonceurs du module Véhicules.

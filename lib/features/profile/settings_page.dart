@@ -106,8 +106,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       Card(
                         child: ListTile(
                           leading: const Icon(Icons.sell_outlined, color: AppTheme.primary),
-                          title: const Text('Tarifs des annonceurs'),
-                          subtitle: const Text('Véhicules : abonnements et mises à la une'),
+                          title: const Text('Tarifs'),
+                          subtitle: const Text('Véhicules et Emplois : abonnements, mises à la une, offres, pass'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.push(
                             context,

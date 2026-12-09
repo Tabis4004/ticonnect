@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
+import '../../services/emplois_service.dart';
 import '../../services/realty_service.dart';
 import '../../services/session.dart';
 import '../../services/vehicles_service.dart';
 import '../../widgets/pastel_nav_bar.dart';
+import '../emplois/emplois_home_page.dart';
 import '../jobs/my_jobs_page.dart';
 import '../profile/admin_page.dart';
 import '../realty/realty_list_page.dart';
@@ -91,6 +93,15 @@ class HomePage extends StatelessWidget {
           tint: NavTints.immobilier.tint,
           ink: NavTints.immobilier.ink,
           page: () => const RealtyListPage(),
+        ),
+      if (EmploisService.enabled || session.isAdmin)
+        _Service(
+          icon: Icons.badge_outlined,
+          label: 'Emplois',
+          detail: 'Domestiques, cuisine, service, hôtellerie',
+          tint: NavTints.emplois.tint,
+          ink: NavTints.emplois.ink,
+          page: () => const EmploisHomePage(),
         ),
       if (VehiclesService.enabled || session.isAdmin)
         _Service(

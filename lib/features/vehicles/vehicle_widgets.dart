@@ -3,9 +3,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/formatters.dart';
 import '../../core/theme.dart';
-import '../../services/billing_service.dart';
 import '../../services/vehicles_service.dart';
 import '../../widgets/common.dart';
+import '../../widgets/payment_flow.dart';
 
 /// Prix principal d'un véhicule, tel qu'il s'affiche sur une carte.
 String vehiclePriceLine(Vehicle v) {
@@ -195,108 +195,16 @@ Future<bool> payVehicleOffer(
   BuildContext context, {
   required VehicleOffer offer,
   String? vehicleId,
-}) async {
-  final provider = await showModalBottomSheet<String>(
-    context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-          child: Text('${offer.label} — ${Fmt.money(offer.amount, offer.currency)}',
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Text('Comment veux-tu payer ?', style: TextStyle(color: Colors.black54)),
-        ),
-        ListTile(
-          leading: const Icon(Icons.account_balance_wallet_outlined),
-          title: const Text('Mobile Money et carte'),
-          subtitle: const Text('Wave, Orange, MTN, Moov, carte bancaire'),
-          onTap: () => Navigator.pop(ctx, 'geniuspay'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.phone_android_outlined),
-          title: const Text('FedaPay'),
-          subtitle: const Text('Flooz, Mixx, MTN, carte'),
-          onTap: () => Navigator.pop(ctx, 'fedapay'),
-        ),
-        const SizedBox(height: 12),
-      ]),
-    ),
-  );
-  if (provider == null || !context.mounted) return false;
-
-  final session = await _startPayment(context, offer, vehicleId, provider);
-  if (session == null || !context.mounted) return false;
-
-  var confirmed = false;
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) {
-      () async {
-        for (var i = 0; i < 40; i++) {
-          await Future.delayed(const Duration(seconds: 3));
-          String? status;
-          try {
-            status = await BillingService.paymentStatus(session.reference);
-          } catch (_) {}
-          if (status == 'success') {
-            confirmed = true;
-            break;
-          }
-          if (status == 'failed') break;
-          if (!ctx.mounted) return;
-        }
-        if (ctx.mounted) Navigator.pop(ctx);
-      }();
-      return AlertDialog(
-        title: const Text('Paiement en cours'),
-        content: const Column(mainAxisSize: MainAxisSize.min, children: [
-          Loading(),
-          SizedBox(height: 14),
-          Text(
-            'Termine le paiement dans la fenêtre qui vient de s\'ouvrir. '
-            'Cet écran se met à jour tout seul.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
-        ],
-      );
-    },
-  );
-
-  if (context.mounted) {
-    if (confirmed) {
-      showOk(context, 'Paiement confirmé. ${offer.label} activé.');
-    } else {
-      showError(context,
-          'Paiement non confirmé pour l\'instant. S\'il a abouti, l\'offre s\'activera d\'elle-même.');
-    }
-  }
-  return confirmed;
-}
-
-/// Crée le paiement et ouvre la page du fournisseur. Rend `null` en cas
-/// d'échec, après l'avoir signalé.
-Future<CheckoutSession?> _startPayment(
-    BuildContext context, VehicleOffer offer, String? vehicleId, String provider) async {
-  try {
-    final session =
-        await VehiclesService.pay(offer: offer, vehicleId: vehicleId, provider: provider);
-    final opened = await launchUrl(Uri.parse(session.checkoutUrl),
-        mode: LaunchMode.externalApplication);
-    if (!opened) throw Exception('Impossible d\'ouvrir la page de paiement.');
-    return session;
-  } catch (e) {
-    if (context.mounted) showError(context, VehiclesService.error(e));
-    return null;
-  }
-}
+}) =>
+    runCheckout(
+      context,
+      label: offer.label,
+      amount: offer.amount,
+      currency: offer.currency,
+      start: (provider) =>
+          VehiclesService.pay(offer: offer, vehicleId: vehicleId, provider: provider),
+      errorText: VehiclesService.error,
+    );
 
 /// Ouvre l'appel ou WhatsApp vers un numéro.
 Future<void> callNumber(BuildContext context, String number, {bool whatsapp = false}) async {

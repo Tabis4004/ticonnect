@@ -6,6 +6,8 @@ import '../../core/theme.dart';
 import '../../services/jobs_service.dart';
 import '../../services/notifications_service.dart';
 import '../../widgets/common.dart';
+import '../emplois/emplois_space_page.dart';
+import '../emplois/job_offer_page.dart';
 import '../vehicles/admin_vehicles_page.dart';
 import '../vehicles/dealer_space_page.dart';
 import '../vehicles/vehicle_page.dart';
@@ -56,6 +58,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
         VehiclePage(vehicleId: '${payload['vehicle_id']}'),
       'vehicle_dealer' => const DealerSpacePage(),
       'admin_vehicles' || 'admin_vehicle_dealers' => const AdminVehiclesPage(),
+      // Module Emplois.
+      'job_offer' when payload['offer_id'] != null =>
+        JobOfferPage(offerId: '${payload['offer_id']}'),
+      'job_offer_applications' || 'employment_space' => const EmploisSpacePage(),
+      'job_application' => const EmploisSpacePage(initialTab: 1),
       _ => null,
     };
     if (vehiclePage != null) {

@@ -5,6 +5,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/common.dart';
+import '../emplois/admin_emplois_page.dart';
 import '../vehicles/admin_vehicles_page.dart';
 import 'admin_explorer_page.dart';
 import 'admin_roles_page.dart';
@@ -217,6 +218,19 @@ class _AdminPageState extends State<AdminPage> {
                       );
                       if (mounted) await _load();
                     },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.badge_outlined, color: AppTheme.primary),
+                    title: const Text('Emplois — modération'),
+                    subtitle: const Text('Offres d\'emploi, suspension, tarifs attribués à la main'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AdminEmploisPage()),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

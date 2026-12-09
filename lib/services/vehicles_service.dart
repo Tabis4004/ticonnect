@@ -620,7 +620,9 @@ class VehiclesService {
   static Future<List<VehicleOffer>> offers() async {
     final rows = await db.rpc('vehicle_offers_for_me');
     final list = [
-      for (final r in (rows as List)) VehicleOffer(Map<String, dynamic>.from(r as Map))
+      for (final r in (rows as List))
+        if (const ['dealer_plan', 'vehicle_boost'].contains((r as Map)['kind']))
+          VehicleOffer(Map<String, dynamic>.from(r))
     ]..sort((a, b) => _i(a.raw['sort_order']).compareTo(_i(b.raw['sort_order'])));
     return list;
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
+import '../../services/emplois_service.dart';
 import '../../services/realty_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/vehicles_service.dart';
@@ -50,6 +51,9 @@ class _LandingPageState extends State<LandingPage> {
   static final _cars = _photo('photo-1554146347-dc1eb254a96d');
   static final _rental = _photo('photo-1585811519892-efb394a07594');
   static final _dealer = _photo('photo-1701518367658-fe45bf7dfe32');
+  // Emplois : photo Pexels (licence Pexels, usage libre), cuisinier en restaurant.
+  static const _emplois =
+      'https://images.pexels.com/photos/28074289/pexels-photo-28074289.jpeg?auto=compress&cs=tinysrgb&w=1200';
 
   void _signUp(BuildContext context, {String role = 'client'}) => Navigator.push(
         context,
@@ -65,6 +69,7 @@ class _LandingPageState extends State<LandingPage> {
   Widget build(BuildContext context) {
     final realty = RealtyService.enabled;
     final vehicles = VehiclesService.enabled;
+    final emplois = EmploisService.enabled;
     final profiles = <_Profile>[
       _Profile(
         photo: _client,
@@ -95,6 +100,23 @@ class _LandingPageState extends State<LandingPage> {
         ],
         cta: 'Je propose mes services',
         onTap: (c) => _signUp(c, role: 'worker'),
+      ),
+      if (emplois)
+      _Profile(
+        photo: _emplois,
+        tag: 'Emplois',
+        color: const Color(0xFF7A2E4A),
+        title: 'Tu cherches du personnel ou un emploi ?',
+        text: 'Domestique, nounou, cuisinière, serveur, barman, réceptionniste, gardien : '
+            'les familles et les restaurants trouvent leur personnel, les candidats '
+            'trouvent un poste stable.',
+        points: const [
+          'Candidats : profil et candidatures gratuits',
+          'Employeurs : ta première offre est offerte',
+          'Alerte des candidats du métier dès la publication',
+        ],
+        cta: 'Recruter ou postuler',
+        onTap: (c) => _signUp(c),
       ),
       if (realty)
       _Profile(
@@ -195,6 +217,7 @@ class _LandingPageState extends State<LandingPage> {
         3 => 'trois',
         4 => 'quatre',
         5 => 'cinq',
+        6 => 'six',
         _ => '$n',
       };
 

@@ -46,7 +46,12 @@ class _AdminVehiclesPageState extends State<AdminVehiclesPage> {
         _isSuper = false;
       }
       if (_isSuper) {
-        final rows = await db.from('vehicle_offers').select().eq('is_active', true).order('sort_order');
+        final rows = await db
+            .from('vehicle_offers')
+            .select()
+            .eq('is_active', true)
+            .inFilter('kind', ['dealer_plan', 'vehicle_boost'])
+            .order('sort_order');
         final seen = <String>{};
         _offers = [
           for (final r in rows)

@@ -6,7 +6,8 @@ import '../../core/theme.dart';
 import '../../services/vehicles_service.dart';
 import '../../widgets/common.dart';
 
-/// Tarifs des annonceurs : abonnements et mises « à la une ».
+/// Tarifs de la plateforme : annonceurs auto (abonnements, « à la une »)
+/// et Emplois (offre d'emploi, pass recruteur, Recruteur Pro).
 ///
 /// Lus par `create-payment` au moment du paiement : une modification
 /// s'applique au prochain achat, sans republier l'application. Le tarif
@@ -71,9 +72,7 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(isNew
-              ? (isPlan ? 'Nouvel abonnement' : 'Nouvelle mise à la une')
-              : 'Modifier le tarif'),
+          title: Text(isNew ? 'Nouveau tarif — ${_kindTitles[row?['kind'] ?? kind] ?? ''}' : 'Modifier le tarif'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (isNew) ...[
@@ -141,7 +140,7 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
               ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Proposée aux annonceurs'),
+                title: const Text('Proposé à la vente'),
                 value: active,
                 onChanged: (v) => setS(() => active = v),
               ),
@@ -187,7 +186,7 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
               ...values,
               'code': cleanCode,
               'country_code': cc,
-              'kind': isPlan ? 'dealer_plan' : 'vehicle_boost',
+              'kind': kind ?? 'vehicle_boost',
               'sort_order': _rows.length * 10 + 10,
             });
           } else {
@@ -213,11 +212,10 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final plans = _rows.where((r) => r['kind'] == 'dealer_plan').toList();
-    final boosts = _rows.where((r) => r['kind'] == 'vehicle_boost').toList();
+    List<Map<String, dynamic>> of(String kind) => _rows.where((r) => r['kind'] == kind).toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tarifs des annonceurs'),
+        title: const Text('Tarifs'),
         actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
       ),
       body: _loading
@@ -233,12 +231,26 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
                 const SizedBox(height: 16),
-                _section('Abonnements', plans, 'dealer_plan'),
+                const _Group('Véhicules'),
+                _section(_kindTitles['dealer_plan']!, of('dealer_plan'), 'dealer_plan'),
                 const SizedBox(height: 20),
-                _section('À la une', boosts, 'vehicle_boost'),
-                const SizedBox(height: 16),
+                _section(_kindTitles['vehicle_boost']!, of('vehicle_boost'), 'vehicle_boost'),
+                const SizedBox(height: 8),
                 const Text(
                   'Le nombre de véhicules gratuits se règle dans Réglages → Véhicules → Quota gratuit.',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+                const SizedBox(height: 28),
+                const _Group('Emplois'),
+                _section(_kindTitles['job_offer']!, of('job_offer'), 'job_offer'),
+                const SizedBox(height: 20),
+                _section(_kindTitles['recruiter_pass']!, of('recruiter_pass'), 'recruiter_pass'),
+                const SizedBox(height: 20),
+                _section(_kindTitles['recruiter_pro']!, of('recruiter_pro'), 'recruiter_pro'),
+                const SizedBox(height: 8),
+                const Text(
+                  'Première offre gratuite, publication payante et durée d\'une offre : '
+                  'Réglages → Emplois.',
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ]),
@@ -287,4 +299,24 @@ class _AdminVehicleOffersPageState extends State<AdminVehicleOffersPage> {
         ),
     ]);
   }
+}
+
+const _kindTitles = <String, String>{
+  'dealer_plan': 'Abonnements annonceurs',
+  'vehicle_boost': 'À la une',
+  'job_offer': 'Offre d\'emploi',
+  'recruiter_pass': 'Pass recruteur',
+  'recruiter_pro': 'Recruteur Pro',
+};
+
+class _Group extends StatelessWidget {
+  const _Group(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(title.toUpperCase(),
+            style: const TextStyle(fontSize: 12, letterSpacing: 1.2, color: Colors.black45, fontWeight: FontWeight.w700)),
+      );
 }

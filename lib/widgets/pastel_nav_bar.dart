@@ -144,6 +144,7 @@ class NavTints {
   static const demandes = (tint: Color(0xFFFBEBD2), ink: Color(0xFF8A5A12));
   static const immobilier = (tint: Color(0xFFF7E0D6), ink: Color(0xFF8C4A2F));
   static const vehicules = (tint: Color(0xFFDDEFF1), ink: Color(0xFF1E5F66));
+  static const emplois = (tint: Color(0xFFF5DDE6), ink: Color(0xFF7A2E4A));
   static const messages = (tint: Color(0xFFE6E1F5), ink: Color(0xFF4B3E8C));
   static const compte = (tint: Color(0xFFE4E8E6), ink: Color(0xFF3F4A44));
 }

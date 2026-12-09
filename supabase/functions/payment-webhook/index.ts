@@ -96,12 +96,17 @@ Deno.serve(async (req) => {
     // n'accorde rien deux fois). Un réessai après un échec d'activation
     // doit donc les reposer, au lieu de s'arrêter sur « Déjà traité ».
     if (payment.status === 'success') {
-      if (payment.purpose === 'dealer_plan' || payment.purpose === 'vehicle_boost') {
-        const { error } = await admin.rpc('vehicles_apply_payment', {
+      const replay = payment.purpose === 'employment'
+        ? 'employment_apply_payment'
+        : (payment.purpose === 'dealer_plan' || payment.purpose === 'vehicle_boost')
+          ? 'vehicles_apply_payment'
+          : null;
+      if (replay) {
+        const { error } = await admin.rpc(replay, {
           p_payment: payment.id,
         });
         if (error) {
-          console.error('vehicles_apply_payment (réessai)', payment.id, error);
+          console.error(`${replay} (réessai)`, payment.id, error);
           return new Response(JSON.stringify({ error: error.message }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' },
@@ -210,6 +215,21 @@ Deno.serve(async (req) => {
         });
       }
       return ok('Offre annonceur activée');
+    }
+
+    // Module Emplois : offre d'emploi mise en ligne, ou pass recruteur.
+    if (payment.purpose === 'employment') {
+      const { error } = await admin.rpc('employment_apply_payment', {
+        p_payment: payment.id,
+      });
+      if (error) {
+        console.error('employment_apply_payment', payment.id, error);
+        return new Response(JSON.stringify({ error: error.message }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return ok('Offre Emplois activée');
     }
 
     if (payment.purpose === 'credits') {
