@@ -56,6 +56,9 @@ class _LandingPageState extends State<LandingPage> {
   static final _rental = _photo('photo-1585811519892-efb394a07594');
   static final _dealer = _photo('photo-1701518367658-fe45bf7dfe32');
   // Emplois : photo Pexels (licence Pexels, usage libre), cuisinier en restaurant.
+  // Bannière employeurs : photo Pexels (licence Pexels), caissière en restaurant.
+  static const _employer =
+      'https://images.pexels.com/photos/5049504/pexels-photo-5049504.jpeg?auto=compress&cs=tinysrgb&w=1200';
   static const _emplois =
       'https://images.pexels.com/photos/28074289/pexels-photo-28074289.jpeg?auto=compress&cs=tinysrgb&w=1200';
 
@@ -210,6 +213,7 @@ class _LandingPageState extends State<LandingPage> {
         ),
         SliverToBoxAdapter(child: _howItWorks()),
         if (realty || vehicles) SliverToBoxAdapter(child: _dealerBanner(context)),
+        if (emplois) SliverToBoxAdapter(child: _employerBanner(context)),
         SliverToBoxAdapter(child: _finalCta(context)),
         SliverToBoxAdapter(child: _footer()),
       ]),
@@ -466,6 +470,69 @@ class _LandingPageState extends State<LandingPage> {
                         minimumSize: const Size(0, 48),
                       ),
                       child: const Text('Devenir annonceur'),
+                    ),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------- bannière employeurs
+
+  Widget _employerBanner(BuildContext context) {
+    const ink = Color(0xFF7A2E4A);
+    return _Centered(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: SizedBox(
+            height: 280,
+            child: Stack(fit: StackFit.expand, children: [
+              const _NetImage(_employer, fallback: ink),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    colors: [Color(0xE63A1222), Color(0x553A1222)],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('Employeurs',
+                        style: TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Ton personnel,\nsans bouche-à-oreille',
+                      style: TextStyle(
+                          color: Colors.white, fontSize: 26, height: 1.15, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Familles, restaurants, hôtels, bars et maquis : publie ton offre, '
+                      'les candidats du métier sont prévenus et postulent. Ta première '
+                      'offre est offerte.',
+                      style: TextStyle(color: Colors.white, height: 1.35),
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: () => _signUp(context),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: ink,
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: const Text('Publier une offre d\'emploi'),
                     ),
                   ],
                 ),
