@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -7,6 +8,7 @@ import '../../services/settings_service.dart';
 import '../../services/vehicles_service.dart';
 import '../../widgets/brand_mark.dart';
 import '../../widgets/language_button.dart';
+import '../../widgets/play_store_badge.dart';
 import 'auth_pages.dart';
 
 /// Page d'accueil des visiteurs non connectés.
@@ -227,7 +229,8 @@ class _LandingPageState extends State<LandingPage> {
 
   Widget _heroSection(BuildContext context) {
     return SizedBox(
-      height: 560,
+      // Sur le web, le badge Google Play passe sous les boutons sur téléphone.
+      height: kIsWeb ? 620 : 560,
       child: Stack(fit: StackFit.expand, children: [
         Image.asset(
           _hero,
@@ -317,6 +320,8 @@ class _LandingPageState extends State<LandingPage> {
                     ),
                     child: const Text('J\'ai déjà un compte'),
                   ),
+                  // Dans l'application Android, inutile de proposer de la télécharger.
+                  if (kIsWeb) const PlayStoreBadge(),
                 ]),
               ]),
             ),
@@ -504,14 +509,26 @@ class _LandingPageState extends State<LandingPage> {
   }
 
   Widget _footer() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 28),
-      child: Text(
-        '© Tabis Technology — Lomé, Togo\nPhotos : Gideon Oladimeji, Mugabi Owen, Hush Naidoo, '
-        'Kenya Placido, Omar, Chelaxy Designs — Unsplash',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 11, color: Colors.black38),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: Column(children: [
+        if (kIsWeb) ...[
+          const Text('Ticonnect sur ton téléphone',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          const Text('Les alertes de missions, d\'offres et de messages arrivent tout de suite.',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          const SizedBox(height: 14),
+          const PlayStoreBadge(height: 56),
+          const SizedBox(height: 28),
+        ],
+        const Text(
+          '© Tabis Technology — Lomé, Togo\nPhotos : Gideon Oladimeji, Mugabi Owen, Hush Naidoo, '
+          'Kenya Placido, Omar, Chelaxy Designs — Unsplash ; Pexels',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, color: Colors.black38),
+        ),
+      ]),
     );
   }
 }
