@@ -128,7 +128,12 @@ class _SignInPageState extends State<SignInPage> {
 /// Le téléphone est demandé mais **non vérifié** : c'est la coordonnée que
 /// l'autre partie utilisera pour appeler, pas un identifiant de connexion.
 class SignUpPage extends StatefulWidget {
-  const SignUpPage({super.key});
+  const SignUpPage({super.key, this.initialRole = 'client'});
+
+  /// `client` ou `worker` : la page d'accueil visiteurs ouvre l'inscription
+  /// avec le rôle de la carte touchée, l'utilisateur peut encore changer.
+  final String initialRole;
+
   @override
   State<SignUpPage> createState() => _SignUpPageState();
 }
@@ -140,7 +145,7 @@ class _SignUpPageState extends State<SignUpPage> {
   final _city = TextEditingController();
 
   Country _country = Countries.byCode(AppConfig.defaultCountry);
-  String _role = 'client';
+  late String _role = widget.initialRole;
   bool _busy = false;
   bool _hide = true;
   bool _locating = false;

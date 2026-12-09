@@ -8,8 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config.dart';
 import 'core/l10n.dart';
 import 'core/theme.dart';
-import 'features/auth/auth_pages.dart';
 import 'features/auth/forced_password_page.dart';
+import 'features/auth/landing_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/shell/app_shell.dart';
 import 'features/update/update_gate.dart';
@@ -77,7 +77,9 @@ class _Gate extends StatelessWidget {
     if (session.loading) {
       return const Scaffold(body: Loading());
     }
-    if (!session.isSignedIn) return const SignInPage();
+    // Visiteur : la page d'accueil présente l'application avant de
+    // demander quoi que ce soit ; la connexion est à un geste.
+    if (!session.isSignedIn) return const LandingPage();
 
     // Mot de passe fixé par un administrateur : tant qu'il n'en a pas
     // choisi un autre, rien ne s'affiche. Devant la visite guidée — un
