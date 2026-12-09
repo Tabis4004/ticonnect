@@ -5,6 +5,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/common.dart';
+import '../vehicles/admin_vehicle_offers_page.dart';
 
 /// Réglages de la plateforme, générés depuis la base.
 ///
@@ -98,6 +99,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         'côté base : une saisie hors limites est ramenée à la '
                         'valeur la plus proche.',
                         style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 12),
+                      // Les tarifs ne sont pas des réglages simples : une
+                      // ligne par offre et par pays. Ils ont leur écran.
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.sell_outlined, color: AppTheme.primary),
+                          title: const Text('Tarifs des annonceurs'),
+                          subtitle: const Text('Véhicules : abonnements et mises à la une'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AdminVehicleOffersPage()),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       for (final g in groups.entries) ...[

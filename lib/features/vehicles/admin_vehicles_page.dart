@@ -6,6 +6,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../services/vehicles_service.dart';
 import '../../widgets/common.dart';
+import 'admin_vehicle_offers_page.dart';
 import 'vehicle_page.dart';
 import 'vehicle_widgets.dart';
 
@@ -172,7 +173,20 @@ class _AdminVehiclesPageState extends State<AdminVehiclesPage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Véhicules — modération'),
-          actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
+          actions: [
+            IconButton(
+              tooltip: 'Tarifs',
+              icon: const Icon(Icons.sell_outlined),
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AdminVehicleOffersPage()),
+                );
+                if (mounted) await _load();
+              },
+            ),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ],
           bottom: TabBar(tabs: [
             Tab(text: waiting > 0 ? 'Annonceurs ($waiting)' : 'Annonceurs'),
             Tab(text: _pending.isNotEmpty ? 'Véhicules (${_pending.length})' : 'Véhicules'),
