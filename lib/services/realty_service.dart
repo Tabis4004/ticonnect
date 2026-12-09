@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/supabase.dart';
-import 'ads_service.dart';
 import 'settings_service.dart';
 
 /// Annonces immobilières : lecture, dépôt, déblocage.
@@ -86,7 +85,7 @@ class ListingPrivate {
 }
 
 /// Résultat d'un déblocage, pour que l'écran sache quoi dire.
-enum UnlockOutcome { ouvert, videoRequise, paiementNonConfigure, refus }
+enum UnlockOutcome { ouvert, paiementNonConfigure, refus }
 
 class UnlockResult {
   UnlockResult(this.outcome, [this.message]);
@@ -204,20 +203,12 @@ class RealtyService {
 
   // --------------------------------------------------------------- déblocage
 
-  static Future<UnlockResult> unlock(String listingId,
-      {String? adImpressionId}) async {
+  static Future<UnlockResult> unlock(String listingId) async {
     try {
-      await db.rpc('unlock_listing', params: {
-        'p_listing': listingId,
-        'p_ad_impression_id': adImpressionId,
-      });
+      await db.rpc('unlock_listing', params: {'p_listing': listingId});
       return UnlockResult(UnlockOutcome.ouvert);
     } catch (e) {
       final s = '$e';
-      if (s.contains('AD_REQUIRED') || s.contains('AD_NOT_VERIFIED')) {
-        return UnlockResult(UnlockOutcome.videoRequise,
-            'Regarde la vidéo jusqu\'au bout pour ouvrir cette annonce.');
-      }
       if (s.contains('PAYMENT_NOT_CONFIGURED')) {
         return UnlockResult(UnlockOutcome.paiementNonConfigure,
             'Les ouvertures payantes ne sont pas encore disponibles.');
@@ -231,36 +222,6 @@ class RealtyService {
       }
       return UnlockResult(UnlockOutcome.refus, humanError(e));
     }
-  }
-
-  /// Ouverture contre le visionnage d'une vidéo récompensée.
-  ///
-  /// Même mécanique que la mise en avant d'un ouvrier : l'écran
-  /// d'introduction annonce la récompense et laisse une porte de sortie,
-  /// ce qu'AdMob exige du format récompensé. L'identifiant d'impression
-  /// n'arrive qu'après la validation du serveur de Google — c'est lui qui
-  /// distingue un visionnage réel d'un APK modifié.
-  static Future<UnlockResult> unlockByWatchingAd(String listingId) async {
-    final blocage = await AdsService.blockReason(AdKeys.realtyUnlockRewarded);
-    if (blocage != null) {
-      return UnlockResult(UnlockOutcome.refus, blocage);
-    }
-
-    final impressionId =
-        await AdsService.showRewarded(AdKeys.realtyUnlockRewarded);
-    if (impressionId == null) {
-      // Ne pas reprocher un abandon à quelqu'un qui n'a jamais vu de vidéo.
-      final erreur = AdsService.lastLoadError;
-      return UnlockResult(
-        UnlockOutcome.videoRequise,
-        erreur == null
-            ? 'La vidéo n\'a pas été validée. Regarde-la jusqu\'au bout pour '
-                'ouvrir cette annonce.'
-            : 'Aucune annonce disponible pour le moment. Réessaie plus tard.',
-      );
-    }
-
-    return unlock(listingId, adImpressionId: impressionId);
   }
 
   // ------------------------------------------------------------------ dépôt

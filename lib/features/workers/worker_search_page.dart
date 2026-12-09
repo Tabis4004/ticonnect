@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/countries.dart';
 import '../../core/supabase.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/catalog_service.dart';
 import '../../services/session.dart';
 import '../../services/workers_service.dart';
@@ -203,7 +202,6 @@ class _WorkerSearchPageState extends State<WorkerSearchPage> {
                       ),
                     ),
         ),
-        const AdBannerSlot(placementKey: AdKeys.jobListBanner),
       ]),
     );
   }

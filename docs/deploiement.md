@@ -31,13 +31,12 @@ masquerait le problème plutôt que de le traiter.
 ## 2. Déployer les Edge Functions
 
 ```bash
-supabase functions deploy admob-ssv       --no-verify-jwt
 supabase functions deploy payment-webhook --no-verify-jwt
 supabase functions deploy create-payment
 ```
 
-`--no-verify-jwt` sur les deux premières : AdMob et les fournisseurs de
-paiement appellent sans jeton Supabase. Leur authenticité vient de la
+`--no-verify-jwt` sur `payment-webhook` : les fournisseurs de paiement
+appellent sans jeton Supabase. Leur authenticité vient de la
 signature cryptographique, vérifiée avant toute écriture. `create-payment`
 garde la vérification du JWT — seul un utilisateur connecté peut payer.
 
@@ -58,37 +57,6 @@ et ne basculer qu'après un paiement de bout en bout réussi.
 
 Le secret webhook GeniusPay n'est retourné **qu'à la création du webhook**.
 S'il est perdu, il faut recréer le webhook.
-
----
-
-## 3. Vérification côté serveur AdMob
-
-Console AdMob → Applications → *Ticonnect* → Paramètres →
-**Vérification côté serveur des annonces avec récompense** :
-
-```
-https://<projet>.supabase.co/functions/v1/admob-ssv
-```
-
-Sans cette URL, `AdsService.showRewarded()` attend une validation qui
-n'arrive jamais et rend `null` : aucune récompense n'est accordée. C'est le
-comportement voulu — mieux vaut ne rien donner que d'accorder
-l'invérifiable — mais cela neutralise le format publicitaire au meilleur
-rendement.
-
-### Identifiants d'unités
-
-Les identifiants actuels sont ceux de **test** de Google. Avant publication :
-
-1. Créer les unités dans AdMob, dont une de type **interstitiel
-   récompensé** — c'est le format des emplacements
-   `apply_rewarded_interstitial` et `unlock_rewarded_interstitial`.
-2. Remplacer `ad_unit_android` et `ad_unit_ios` dans `ad_placements`.
-3. Mettre à jour l'identifiant d'application dans `bootstrap.sh`.
-4. Compiler avec `--dart-define=ADS_TEST=false`.
-
-Ne jamais tester avec les vrais identifiants : cliquer sur ses propres
-publicités fait suspendre le compte.
 
 ---
 
@@ -219,17 +187,17 @@ refusé.
 
 | Groupe | Réglage | Défaut | Ce qu'il arbitre |
 |---|---|---|---|
-| Monétisation | `subscriptions_enabled` | `false` | Abonnements payants. À faux, le modèle repose sur le boost gagné par visionnage — le code reste en place |
-| Boost | `boost_duration_hours` | `6` | Durée gagnée par vidéo |
+| Monétisation | `subscriptions_enabled` | `false` | Abonnements ouvriers payants. À faux, ils ne sont pas proposés — le code reste en place |
 | Boost | `boost_max_hours` | `24` | Cumul maximum |
-| Publicité | `client_job_ad_placement` | `after` | Publicité client avant ou après la saisie du besoin |
-| Publicité | `worker_apply_ad_enabled` | `true` | Publicité à la candidature |
-| Publicité | `ad_min_seconds_between_any` | `45` | Délai global entre deux pleins écrans |
-| Publicité | `ad_test_device_ids` | `[]` | Appareils recevant des pubs de test en production |
 | Recherche | `sponsored_slot_ratio` | `4` | Un résultat sponsorisé toutes les N positions |
 | Recherche | `sponsored_min_rating` | `3.5` | Note plancher pour occuper une place sponsorisée |
 | Parrainage | `referral_enabled` | `true` | Parrainage de clients par les ouvriers |
 | Parrainage | `referral_monthly_cap_days` | `20` | Plafond sur 30 jours glissants |
+| Véhicules | `vehicles_enabled` | `false` | Affiche le module Véhicules |
+| Véhicules | `vehicles_dealer_review` | `true` | Validation des annonceurs par un modérateur |
+| Véhicules | `vehicles_review_required` | `true` | Validation de chaque véhicule |
+| Véhicules | `vehicles_free_quota` | `3` | Véhicules en ligne sans abonnement |
+| Véhicules | `vehicles_listing_days` | `60` | Durée d'une annonce |
 | Parrainage | `referral_claim_window_days` | `30` | Délai pour saisir un code |
 | Parrainage | `referral_boost_days` | `[7,5,3,1]` | Jours gagnés, du 1ᵉʳ filleul au suivant |
 

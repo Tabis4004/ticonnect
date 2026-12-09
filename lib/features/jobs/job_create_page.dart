@@ -4,11 +4,9 @@ import '../../core/config.dart';
 import '../../core/countries.dart';
 import '../../core/supabase.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/catalog_service.dart';
 import '../../services/jobs_service.dart';
 import '../../services/session.dart';
-import '../../services/settings_service.dart';
 import '../../widgets/common.dart';
 import '../../widgets/country_picker.dart';
 
@@ -67,21 +65,6 @@ class _JobCreatePageState extends State<JobCreatePage> {
         });
       }
     });
-    _maybeShowEntryAd();
-  }
-
-  /// Interstitiel « avant la saisie », si l'administrateur l'a activé.
-  ///
-  /// Affiché après le premier rendu plutôt que dans `initState` : un plein
-  /// écran lancé pendant une transition de navigation est exactement ce
-  /// qu'AdMob proscrit, et ce qui provoque les clics accidentels.
-  Future<void> _maybeShowEntryAd() async {
-    final mode = SettingsService.string(
-        SettingKeys.clientJobAdPlacement, 'after');
-    if (mode != 'before') return;
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
-    await AdsService.maybeShowInterstitial(AdKeys.jobPostBefore);
   }
 
   @override
@@ -128,16 +111,6 @@ class _JobCreatePageState extends State<JobCreatePage> {
       if (!mounted) return;
       showOk(context, 'Demande publiée. Les ouvriers vont la voir.');
 
-      // Interstitiel « après validation » : l'engagement est acquis, la
-      // demande est enregistrée. Si la publicité ne charge pas ou que le
-      // plafond est atteint, on sort simplement de l'écran.
-      final mode = SettingsService.string(
-          SettingKeys.clientJobAdPlacement, 'after');
-      if (mode == 'after') {
-        await AdsService.maybeShowInterstitial(AdKeys.jobPostAfter);
-      }
-
-      if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) showError(context, humanError(e));

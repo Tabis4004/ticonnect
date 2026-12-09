@@ -32,7 +32,7 @@ class PushService {
   static bool _ready = false;
 
   static Future<void> init() async {
-    // AdMob n'existe pas sur le web, Firebase Messaging non plus dans cette
+    // Firebase Messaging n'existe pas sur le web dans cette
     // configuration : on sort avant d'importer quoi que ce soit de lourd.
     if (kIsWeb || _ready) return;
 

@@ -6,13 +6,11 @@ import '../../core/l10n.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/catalog_service.dart';
 import '../../services/session.dart';
 import '../../services/settings_service.dart';
 import '../../services/workers_service.dart';
-import '../../widgets/ad_intro.dart';
 import '../../widgets/common.dart';
 import 'trade_picker_page.dart';
 import '../worker/wallet_page.dart';
@@ -29,45 +27,6 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool _switching = false;
-  bool _boosting = false;
-
-  /// Mise en avant contre visionnage.
-  ///
-  /// L'écran d'introduction n'est pas décoratif : il annonce la
-  /// récompense et laisse une porte de sortie, ce qu'AdMob exige des
-  /// formats récompensés. Le retirer met le compte en infraction.
-  Future<void> _boost() async {
-    if (_boosting) return;
-
-    final blocage = await AdsService.blockReason(AdKeys.boostRewarded);
-    if (blocage != null) {
-      if (mounted) showError(context, blocage);
-      return;
-    }
-    if (!mounted) return;
-
-    final accepted = await AdIntro.ask(context, AdKeys.boostRewarded);
-    if (!accepted || !mounted) return;
-
-    setState(() => _boosting = true);
-    final res = await WorkersService.boostByWatchingAd();
-    if (!mounted) return;
-    setState(() => _boosting = false);
-
-    if (res.ok) {
-      await context.read<AppSession>().refresh();
-      if (!mounted) return;
-      final until = res.boostedUntil;
-      showOk(
-        context,
-        until == null
-            ? 'Ton profil remonte dans les résultats'
-            : 'En tête jusqu\'à ${Fmt.time(until)}',
-      );
-    } else {
-      showError(context, res.message ?? 'Réessaie plus tard.');
-    }
-  }
 
   /// Disponibilité : c'est ce drapeau qui décide si l'ouvrier remonte dans
   /// l'annuaire et s'il reçoit les alertes de nouvelles missions.
@@ -239,34 +198,20 @@ class _ProfilePageState extends State<ProfilePage> {
             onChanged: _switching ? null : _toggleAvailability,
           ),
           const Divider(height: 1),
-          // Le geste qui finance l'application. Volontairement placé juste
-          // sous la disponibilité : ce sont les deux leviers quotidiens de
-          // l'ouvrier sur sa propre visibilité.
-          ListTile(
-            leading: _boosting
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(
-                    boosted ? Icons.rocket_launch : Icons.rocket_launch_outlined,
-                    color: boosted ? AppTheme.accent : null,
-                  ),
-            title: Text(boosted ? 'Tu es en tête'.tr : 'Passer en tête'.tr),
-            subtitle: Text(
-              boosted
-                  ? 'Jusqu\'à ${Fmt.time(session.worker!.boostedUntil!)} — '
-                      'regarde une autre vidéo pour prolonger'
-                  : 'Regarde une courte vidéo, ton profil remonte dans les '
-                      'résultats de recherche',
-              style: const TextStyle(fontSize: 12),
+          // Mise en avant en cours (gagnée par parrainage ou abonnement).
+          // La remontée contre visionnage d'une vidéo a été retirée avec
+          // la publicité : seul l'état est affiché.
+          if (boosted) ...[
+            ListTile(
+              leading: const Icon(Icons.rocket_launch, color: AppTheme.accent),
+              title: Text('Tu es en tête'.tr),
+              subtitle: Text(
+                'Jusqu\'à ${Fmt.time(session.worker!.boostedUntil!)}',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
-            trailing: const Icon(Icons.play_circle_outline,
-                color: Colors.black38),
-            onTap: _boosting ? null : _boost,
-          ),
-          const Divider(height: 1),
+            const Divider(height: 1),
+          ],
           ListTile(
             leading: const Icon(Icons.toll_outlined),
             title: Text('Mes crédits'.tr),
@@ -304,9 +249,8 @@ class _ProfilePageState extends State<ProfilePage> {
               MaterialPageRoute(builder: (_) => const WorkerSetupPage()),
             ),
           ),
-          // Abonnements : masqués tant que le réglage est à faux. Le modèle
-          // repose sur le boost gagné par visionnage, mais tout le code de
-          // souscription reste en place derrière cet interrupteur.
+          // Abonnements : masqués tant que le réglage est à faux. Tout le
+          // code de souscription reste en place derrière cet interrupteur.
           //
           // Un abonné existant garde l'accès à son abonnement en cours : le
           // couper sans prévenir quelqu'un qui a payé serait indéfendable.
@@ -346,9 +290,8 @@ class _ProfilePageState extends State<ProfilePage> {
           // ouvriers diluerait son propre fil de missions ; faire venir des
           // clients apporte du travail dont il profite le premier.
           //
-          // Dans un modèle sans abonnement, c'est la seule source de boost
-          // corrélée au fait d'amener de la demande réelle plutôt qu'au
-          // temps libre disponible pour regarder des vidéos.
+          // Dans un modèle sans abonnement, c'est la seule source de boost,
+          // et elle est corrélée au fait d'amener de la demande réelle.
           if (SettingsService.boolean(SettingKeys.referralEnabled, true))
           ListTile(
             leading: const Icon(Icons.group_add_outlined),

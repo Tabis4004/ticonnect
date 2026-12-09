@@ -19,11 +19,6 @@ import 'common.dart';
 /// La branche payante est conservée et s'active toute seule si
 /// `job_requests.unlock_cost` repasse au-dessus de zéro en base. Aucune
 /// republication de l'application n'est nécessaire pour faire ce choix.
-///
-/// Conformité AdMob : quand cette branche est active, le bouton « Regarder
-/// une vidéo » est un opt-in explicite présenté à chaque fois, avec
-/// l'alternative « utiliser un crédit » toujours visible. Un visionnage
-/// imposé constituerait une violation « Disallowed Rewarded Implementation ».
 class LockedContactCard extends StatefulWidget {
   final String targetProfileId;
   final String targetName;
@@ -251,16 +246,6 @@ class _LockedContactCardState extends State<LockedContactCard> {
                 label: Text('Débloquer gratuitement ($freeLeft restant${freeLeft > 1 ? "s" : ""})'),
               ),
             ] else ...[
-              // Opt-in publicitaire explicite, jamais automatique.
-              FilledButton.icon(
-                onPressed: () => _run(() => ContactService.unlockClientWithAd(
-                      clientId: widget.targetProfileId,
-                      jobId: widget.jobId,
-                    )),
-                icon: const Icon(Icons.play_circle_outline_rounded),
-                label: const Text('Regarder une vidéo pour débloquer'),
-              ),
-              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: credits >= widget.unlockCost
                     ? () => _run(() => ContactService.unlockClientWithCredits(

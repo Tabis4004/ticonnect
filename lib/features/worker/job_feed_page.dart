@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/supabase.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/jobs_service.dart';
 import '../../services/notifications_service.dart';
 import '../../widgets/common.dart';
@@ -179,7 +178,6 @@ class _JobFeedPageState extends State<JobFeedPage> {
                       ),
                     ),
         ),
-        const AdBannerSlot(placementKey: AdKeys.jobListBanner),
       ]),
     );
   }

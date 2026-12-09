@@ -44,7 +44,7 @@ répondre au formulaire.
 | Question | Réponse |
 |---|---|
 | L'appli collecte-t-elle des données utilisateur ? | **Oui** |
-| Toutes les données sont-elles chiffrées en transit ? | **Oui** — Supabase et AdMob sont en HTTPS exclusivement, aucun appel en clair |
+| Toutes les données sont-elles chiffrées en transit ? | **Oui** — Supabase et Firebase sont en HTTPS exclusivement, aucun appel en clair |
 | Méthodes de création de compte | **Nom d'utilisateur et mot de passe** (seule case à cocher) |
 | Lien de suppression de compte | l'adresse ci-dessus |
 
@@ -96,20 +96,19 @@ dépend. Elle ne sert qu'au tri par distance et peut être effacée depuis
 
 | Type | Collectée | Partagée | Obligatoire | Finalités |
 |---|---|---|---|---|
-| **Interactions dans l'appli** — `ad_impressions`, `job_requests.views_count` | Oui | Non | Obligatoire | Fonctionnalité de l'appli · Analyse · Publicité ou marketing |
+| **Interactions dans l'appli** — `job_requests.views_count`, `vehicles.views_count` | Oui | Non | Obligatoire | Fonctionnalité de l'appli · Analyse |
 | **Autre contenu généré par l'utilisateur** — descriptions de missions, avis, présentation du profil | Oui | Non | Obligatoire | Fonctionnalité de l'appli |
 
 ### Identifiants de l'appareil ou autres identifiants
 
 | Type | Collectée | Partagée | Obligatoire | Finalités |
 |---|---|---|---|---|
-| **ID de l'appareil ou autres ID** — identifiant publicitaire lu par le SDK AdMob, `devices.fcm_token` | Oui | **Oui** | Obligatoire | Publicité ou marketing · Analyse · Prévention des fraudes et sécurité · Fonctionnalité de l'appli |
+| **ID de l'appareil ou autres ID** — `devices.fcm_token` | Oui | Non | Obligatoire | Fonctionnalité de l'appli · Prévention des fraudes et sécurité |
 
-**C'est la seule ligne où « partagée » vaut Oui, et elle n'est pas
-négociable.** Le SDK `google_mobile_ads` transmet l'identifiant publicitaire
-à Google pour son propre compte. Google considère cela comme un partage,
-même si vous n'envoyez rien vous-même. C'est l'omission la plus fréquente
-et la plus facile à constater : il suffit d'exécuter l'application.
+Depuis le retrait d'AdMob (décembre 2026), aucune donnée n'est partagée
+avec un tiers pour son propre compte : l'identifiant publicitaire n'est
+plus lu. À reporter dans la Play Console (Sécurité des données, et
+« Contient des annonces » → Non, « Identifiant publicitaire » → Non).
 
 ### Informations et performances de l'appli
 

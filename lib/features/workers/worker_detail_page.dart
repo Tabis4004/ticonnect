@@ -5,7 +5,6 @@ import '../../core/formatters.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/chat_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/workers_service.dart';
@@ -38,9 +37,6 @@ class _WorkerDetailPageState extends State<WorkerDetailPage> {
   void initState() {
     super.initState();
     _load();
-    // Interstitiel autorisé ici : transition entre deux écrans, jamais
-    // pendant une action de l'utilisateur.
-    AdsService.maybeShowInterstitial(AdKeys.profileInterstitial);
   }
 
   Future<void> _load() async {
@@ -239,12 +235,7 @@ class _WorkerDetailPageState extends State<WorkerDetailPage> {
               ),
             ),
         ],
-        // Le client passe l'essentiel de son temps ici, à comparer des
-        // profils — c'est le seul écran de son parcours où une bannière a
-        // un volume réel. En bas de page : elle ne recouvre aucune action
-        // et ne participe pas à la décision de contacter.
         const SizedBox(height: 8),
-        const AdBannerSlot(placementKey: AdKeys.workerDetailBanner),
       ]),
     );
   }

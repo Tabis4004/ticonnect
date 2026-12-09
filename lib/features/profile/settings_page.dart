@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
-import '../../services/ads_service.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/common.dart';
 
@@ -54,10 +53,6 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       await SettingsService.set(s.key, value);
 
-      // Les emplacements publicitaires sont lus au démarrage : sans ce
-      // rechargement, un changement de fréquence ne prendrait effet qu'au
-      // prochain lancement de l'application.
-      await AdsService.loadPlacements();
       await SettingsService.load();
       await _load();
       if (mounted) showOk(context, 'Enregistré');

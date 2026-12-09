@@ -6,6 +6,10 @@ import '../../core/theme.dart';
 import '../../services/jobs_service.dart';
 import '../../services/notifications_service.dart';
 import '../../widgets/common.dart';
+import '../vehicles/admin_vehicles_page.dart';
+import '../vehicles/dealer_space_page.dart';
+import '../vehicles/vehicle_page.dart';
+import '../vehicles/vehicle_request_page.dart';
 import 'job_detail_page.dart';
 
 /// Alertes de mission.
@@ -43,6 +47,22 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _open(Map<String, dynamic> n) async {
     final payload = n['payload'] as Map<String, dynamic>? ?? const {};
+
+    // Module Véhicules : la notification dit où aller.
+    final vehiclePage = switch (payload['route']) {
+      'vehicle_request' when payload['request_id'] != null =>
+        VehicleRequestPage(requestId: '${payload['request_id']}'),
+      'vehicle' when payload['vehicle_id'] != null =>
+        VehiclePage(vehicleId: '${payload['vehicle_id']}'),
+      'vehicle_dealer' => const DealerSpacePage(),
+      'admin_vehicles' || 'admin_vehicle_dealers' => const AdminVehiclesPage(),
+      _ => null,
+    };
+    if (vehiclePage != null) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => vehiclePage));
+      return;
+    }
+
     final jobId = payload['job_id'] as String?;
     if (jobId == null) return;
     try {

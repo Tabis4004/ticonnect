@@ -592,59 +592,6 @@ class CreditTransaction {
       );
 }
 
-/// Configuration d'un emplacement publicitaire, pilotée depuis la base.
-///
-/// Permet d'ajuster la fréquence des pubs sans republier l'application.
-class AdPlacement {
-  final String key;
-  final String format;
-  final String? adUnitAndroid;
-  final String? adUnitIos;
-  final bool isEnabled;
-  final int rewardCredits;
-  final int? dailyCapPerUser;
-  final int minSecondsBetween;
-
-  /// Écran d'introduction des formats récompensés. Pour
-  /// `rewarded_interstitial`, l'annonce de la récompense et la porte de
-  /// sortie ne sont pas décoratives : c'est ce qui rend l'affichage
-  /// automatique conforme aux règles AdMob.
-  final String? introTitle;
-  final String? introBody;
-  final String? introCta;
-  final String? skipLabel;
-
-  AdPlacement({
-    required this.key,
-    required this.format,
-    required this.isEnabled,
-    required this.rewardCredits,
-    required this.minSecondsBetween,
-    this.adUnitAndroid,
-    this.adUnitIos,
-    this.dailyCapPerUser,
-    this.introTitle,
-    this.introBody,
-    this.introCta,
-    this.skipLabel,
-  });
-
-  factory AdPlacement.fromMap(Map<String, dynamic> m) => AdPlacement(
-        key: m['key'] as String,
-        format: m['format'] as String,
-        adUnitAndroid: m['ad_unit_android'] as String?,
-        adUnitIos: m['ad_unit_ios'] as String?,
-        isEnabled: m['is_enabled'] as bool? ?? false,
-        rewardCredits: _i(m['reward_credits']),
-        dailyCapPerUser: (m['daily_cap_per_user'] as num?)?.toInt(),
-        minSecondsBetween: _i(m['min_seconds_between'], 60),
-        introTitle: m['intro_title'] as String?,
-        introBody: m['intro_body'] as String?,
-        introCta: m['intro_cta'] as String?,
-        skipLabel: m['skip_label'] as String?,
-      );
-}
-
 class ContactDetails {
   final String phone;
   final String? whatsapp;

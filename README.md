@@ -16,7 +16,7 @@ flutter run
 `bootstrap.sh` fait trois choses : il génère les dossiers `android/` et `ios/`
 que Flutter doit créer lui-même (le wrapper Gradle est un binaire, il ne peut
 pas être écrit à la main), il récupère les dépendances, puis il ajoute au
-manifeste Android la permission Internet et l'identifiant d'application AdMob.
+manifeste Android les permissions Internet et localisation.
 
 **Ce code n'a pas été compilé.** L'environnement où il a été écrit n'a ni SDK
 Flutter ni accès réseau. La cohérence a été vérifiée autrement — voir la
@@ -50,8 +50,8 @@ flutter run -d chrome --dart-define-from-file=dev.json
 ```
 
 Tout fonctionne — connexion, recherche, publication, messagerie temps réel —
-**sauf la publicité** : AdMob n'a pas d'implémentation web. `AdsService` le
-détecte via `kIsWeb` et ne demande simplement aucune publicité, sans planter.
+sauf les notifications push, que Firebase ne fournit pas sur le web dans
+cette configuration.
 
 ### Sur un vrai appareil
 
@@ -62,7 +62,6 @@ USB avec le débogage activé :
 flutter run --dart-define-from-file=dev.json
 ```
 
-C'est le seul contexte où la publicité s'affiche.
 `flutter devices` liste ce qui est disponible.
 
 ### Se connecter
@@ -125,8 +124,10 @@ options à venir : mise en avant du profil, services premium).
 ### Tout est gratuit, y compris la prise de contact
 
 Personne ne paie pour se mettre en relation : ni le client, ni l'ouvrier.
-Le revenu vient de la publicité, et — depuis les migrations 12 à 17 — de
-l'abonnement optionnel des ouvriers.
+Le revenu vient des **annonceurs** du module Véhicules (abonnements et
+mises « à la une ») et, en option, de l'abonnement des ouvriers. La
+publicité AdMob et Google Play Billing ont été retirés en décembre 2026 :
+ils ne rapportaient rien sur nos marchés.
 
 **Aucune commission n'est prélevée sur le travail, et ce n'est pas
 provisoire.** Sans encaissement de la prestation, sans séquestre et sans
@@ -143,8 +144,8 @@ dira si cette position doit un jour évoluer. Au-delà de 60 %, la question
 est tranchée pour de bon.
 
 Le paywall n'a pas été supprimé pour autant, il a été **désactivé par une
-valeur**. `job_requests.unlock_cost` vaut 0 ; toute la mécanique de crédits,
-de quotas et de vidéos récompensées reste en place et se réactive dès que
+valeur**. `job_requests.unlock_cost` vaut 0 ; toute la mécanique de crédits
+et de quotas reste en place et se réactive dès que
 cette colonne repasse au-dessus de zéro — globalement via le `DEFAULT`, ou
 mission par mission pour tester sur une ville avant de généraliser. Aucune
 republication sur le Play Store n'est nécessaire.
@@ -159,91 +160,21 @@ Même gratuite, la ligne est écrite dans `contact_unlocks`. C'est l'indicateur
 qui compte : combien de clients et d'ouvriers se sont réellement parlé.
 Sans cette mesure, impossible de savoir si le produit fonctionne.
 
-### La publicité est pilotée depuis la base
+### Les annonceurs paient, pas les utilisateurs
 
-La table `ad_placements` porte les identifiants d'unités, la fréquence, les
-plafonds journaliers et le délai minimum entre deux affichages.
-`AdsService` lit cette configuration au démarrage. Concrètement : tu ajustes
-l'agressivité publicitaire depuis le tableau de bord Supabase, sans republier
-sur le Play Store. C'est ce qui permettra de trouver l'équilibre revenu /
-rétention après le lancement, quand tu auras de vrais chiffres.
+Le module Véhicules (migration 73) est en mise en relation pure : la vente
+ou la location se règle entre le client et l'annonceur, l'application
+n'encaisse rien. Les annonceurs paient leur visibilité :
 
----
+- un **quota gratuit** de véhicules en ligne (`vehicles_free_quota`) ;
+- des **abonnements** qui relèvent ce quota ;
+- des **mises « à la une »** qui placent un véhicule en tête des résultats.
 
-## La publicité, en pratique
-
-`lib/services/ads_service.dart` et `lib/widgets/locked_contact.dart`.
-
-La prise de contact étant gratuite, le revenu vient désormais des **bannières**
-(bas du fil des missions et des résultats de recherche) et des **interstitiels**
-(ouverture d'une fiche ouvrier — entre deux écrans, jamais pendant une action
-ni au lancement).
-
-La **vidéo récompensée** subsiste à deux endroits : gagner un crédit depuis le
-portefeuille, et le déverrouillage payant si tu réactives `unlock_cost`. Le
-bouton est un opt-in explicite, présenté à chaque fois, avec une alternative
-toujours visible. Forcer le visionnage déclencherait la violation
-*Disallowed Rewarded Implementation* et pourrait faire suspendre le compte.
-
-**À savoir :** ce sont les formats récompensés qui ont le meilleur eCPM, et de
-loin. En rendant le contact gratuit, tu perds l'occasion la plus naturelle
-d'en proposer un. Les bannières et interstitiels rapportent nettement moins,
-surtout aux eCPM pratiqués sur ce marché.
-
-### Ce qui est autorisé, et ce qui fait suspendre le compte
-
-Une règle AdMob décide de tout ici : **une annonce `rewarded` ne peut être
-diffusée qu'après un opt-in affirmatif, publicité par publicité.** Forcer
-son visionnage — avant une candidature, avant la saisie d'un besoin,
-n'importe où — déclenche la violation *Disallowed Rewarded Implementation*
-et expose le compte à une suspension. Ce n'est pas un risque théorique.
-
-Deux formats permettent malgré tout un affichage quasi systématique, et ce
-sont les seuls employés :
-
-| Format | Imposable ? | Condition |
-|---|---|---|
-| `interstitial` | oui, sans skip | entre deux écrans, jamais pendant une action ni à chaque action |
-| `rewarded_interstitial` | oui, sans opt-in | écran d'introduction annonçant la récompense **et** bouton pour passer |
-| `rewarded` | non | bouton explicite à chaque fois |
-
-L'écran d'introduction est `AdIntro.ask()` dans `widgets/ad_intro.dart`.
-Ses libellés viennent de `ad_placements`, mais **le bouton pour passer est
-une pièce de conformité, pas un réglage** : le masquer ou le griser remet
-le compte en infraction.
-
-Où les publicités se jouent, et pourquoi :
-
-- **Ouvrier, à la candidature** (`apply_rewarded_interstitial`) — c'est la
-  charge principale. La valeur y est reçue, et le volume suit l'activité
-  réelle de la marketplace plutôt que le nombre d'inscrits. Elle ne bloque
-  jamais l'envoi : inventaire vide ou refus, la candidature part quand même.
-- **Client, après validation du besoin** (`job_post_after_interstitial`) —
-  actif par défaut. Le côté rare d'une marketplace de services n'est pas
-  l'ouvrier mais le client qui a un vrai chantier ; lui imposer une vidéo
-  avant qu'il puisse décrire son problème ajoute de la friction à l'instant
-  où son engagement est encore nul.
-- **Client, avant la saisie** (`job_post_before_interstitial`) — construit,
-  désactivé. `app_settings.client_job_ad_placement` bascule entre les deux
-  depuis le tableau de bord admin, sans republier. Surveiller le nombre de
-  missions publiées après chaque bascule.
-
-Un garde-fou global (`ad_min_seconds_between_any`, 45 s par défaut) empêche
-deux pleins écrans de s'enchaîner, quels que soient leurs emplacements.
-
-### Le point bloquant à traiter
-
-Le chemin récompensé **n'accorde de crédit qu'une fois `admob-ssv`
-déployée** — la fonction est écrite (`supabase/functions/admob-ssv`), il
-reste à la déployer et à déclarer son URL dans la console AdMob. Voir
-`docs/deploiement.md`.
-
-Tant qu'elle ne l'est pas, `AdsService.showRewarded()` attend une
-confirmation qui n'arrive jamais et rend `null`. C'est délibéré : la
-politique RLS interdit au téléphone d'écrire `ssv_verified` ou
-`reward_credits`, et sans vérification serveur une version modifiée de
-l'app se créditerait à l'infini. Mieux vaut ne rien accorder que
-d'accorder l'invérifiable.
+Les tarifs sont dans `vehicle_offers`, par pays (repli `XX`), modifiables
+sans republier. Le paiement passe par `create-payment` (FedaPay ou
+GeniusPay, montant relu en base) et s'active dans `payment-webhook` via
+`vehicles_apply_payment`. Un superadmin peut accorder une offre payée hors
+application avec `admin_grant_vehicle_offer`.
 
 ---
 
@@ -251,9 +182,9 @@ d'accorder l'invérifiable.
 
 ```
 lib/
-├── main.dart              init Supabase + AdMob, aiguillage session
+├── main.dart              init Supabase + notifications, aiguillage session
 ├── core/
-│   ├── config.dart        URL et clé Supabase, mode test AdMob
+│   ├── config.dart        URL et clé Supabase
 │   ├── supabase.dart      raccourcis client, traduction des erreurs SQL
 │   ├── theme.dart         contrastes élevés, zones tactiles généreuses
 │   └── formatters.dart    francs CFA, dates relatives, distances
@@ -261,14 +192,14 @@ lib/
 ├── services/
 │   ├── session.dart       état observable : profil, profil ouvrier, crédits
 │   ├── auth_service.dart  connexion par SMS, normalisation des numéros
-│   ├── ads_service.dart   AdMob piloté par ad_placements
 │   ├── contact_service.dart  déverrouillage + portefeuille
 │   ├── jobs_service.dart  missions et candidatures
 │   ├── workers_service.dart  profils ouvriers et avis
 │   ├── chat_service.dart  messagerie temps réel
-│   └── catalog_service.dart  référentiel des 54 métiers, mis en cache
+│   ├── catalog_service.dart  référentiel des 54 métiers, mis en cache
+│   └── vehicles_service.dart  véhicules : vente, location, annonceurs, offres
 ├── widgets/
-│   ├── common.dart        cartes, notation, bannière publicitaire
+│   ├── common.dart        cartes, notation
 │   └── locked_contact.dart  accès au contact (gratuit, paywall désactivable)
 └── features/
     ├── auth/     téléphone → code SMS → rôle
@@ -306,9 +237,8 @@ faite par analyse statique et par confrontation à la base réelle :
 Quatre défauts trouvés et corrigés au passage : le flux temps réel de la
 messagerie affichait les messages à l'envers ; `DateFormat` en locale `fr`
 levait une exception faute d'initialisation des symboles de date ; quatre
-validations de formulaire retournaient une valeur `void` ; la bannière
-publicitaire se créait avant le chargement de sa configuration et ne
-s'affichait donc jamais.
+validations de formulaire retournaient une valeur `void` ; un composant
+se créait avant le chargement de sa configuration.
 
 **Reste à faire par toi :** `flutter analyze`, puis un premier lancement sur
 appareil réel. C'est là que se verront les écarts de version d'API que
@@ -329,11 +259,6 @@ flutter run \
   --dart-define=SUPABASE_URL=https://xxx.supabase.co \
   --dart-define=SUPABASE_KEY=sb_publishable_xxx
 ```
-
-Les identifiants AdMob sont ceux de **test** de Google. Avant publication,
-remplace-les dans la table `ad_placements` et dans `bootstrap.sh`, et passe
-`--dart-define=ADS_TEST=false`. Ne teste jamais avec tes vrais identifiants :
-cliquer sur ses propres publicités fait suspendre le compte.
 
 ---
 
@@ -408,10 +333,7 @@ Le détail opérationnel est dans **`docs/deploiement.md`**. En résumé :
    deux profils partagent un numéro.
 3. **Déployer les trois Edge Functions** et renseigner les secrets des
    fournisseurs.
-4. **Déclarer l'URL de vérification serveur** dans la console AdMob, puis
-   remplacer les identifiants d'unités de test — dont une unité
-   **interstitiel récompensé**, format nouveau dans ce projet.
-5. **Notifications push** — seul lot non terminé. `DevicesService` sait
+4. **Notifications push** — seul lot non terminé. `DevicesService` sait
    enregistrer et retirer un jeton ; obtenir ce jeton exige
    `firebase_messaging`, qui exige un `google-services.json` que seule ta
    console Firebase peut produire. La dépendance n'a pas été ajoutée car

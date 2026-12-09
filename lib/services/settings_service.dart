@@ -4,11 +4,10 @@ import '../core/supabase.dart';
 
 /// Réglages applicatifs lus dans `app_settings`.
 ///
-/// Même principe que `ad_placements` : ce qui doit s'arbitrer après le
-/// lancement, sur des chiffres réels, ne doit pas exiger une republication
-/// sur le Play Store. Basculer la publicité client d'« avant la saisie du
-/// besoin » à « après validation » se fait alors depuis le tableau de bord
-/// admin, en une seconde, et se réverte aussi vite.
+/// Ce qui doit s'arbitrer après le lancement, sur des chiffres réels, ne
+/// doit pas exiger une republication sur le Play Store : un réglage se
+/// change depuis le tableau de bord admin, en une seconde, et se réverte
+/// aussi vite.
 class SettingsService {
   static final Map<String, dynamic> _cache = {};
   static bool _loaded = false;
@@ -178,27 +177,16 @@ class SettingDef {
 class SettingKeys {
   /// Abonnements Pro et Premium.
   ///
-  /// À `false` : le modèle repose entièrement sur le boost gagné par
-  /// visionnage. Toute l'infrastructure d'abonnement reste en place mais
-  /// n'est plus proposée — un interrupteur, pas une réécriture.
+  /// À `false` : l'abonnement ouvrier n'est pas proposé. Toute
+  /// l'infrastructure reste en place — un interrupteur, pas une réécriture.
   static const subscriptionsEnabled = 'subscriptions_enabled';
 
-  /// Durée d'un boost gagné par visionnage, et cumul maximum.
+  /// Durée d'un boost (parrainage), et cumul maximum.
   static const boostDurationHours = 'boost_duration_hours';
   static const boostMaxHours = 'boost_max_hours';
 
   /// Parrainage de clients par les ouvriers.
   static const referralEnabled = 'referral_enabled';
-  /// `before` · `after` · `off` — où afficher l'interstitiel côté client.
-  static const clientJobAdPlacement = 'client_job_ad_placement';
-
-  /// Publicité récompensée automatique avant l'envoi d'une candidature.
-  static const workerApplyAdEnabled = 'worker_apply_ad_enabled';
-
-  /// `before` · `after` · `rewarded` · `off` — quelle publicité imposer
-  /// à l'ouvrier au moment de candidater, et à quel instant.
-  static const workerApplyAdPlacement = 'worker_apply_ad_placement';
-
   /// Au plus un résultat sponsorisé toutes les N positions.
   static const sponsoredSlotRatio = 'sponsored_slot_ratio';
 

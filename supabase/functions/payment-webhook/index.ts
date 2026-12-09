@@ -1,7 +1,8 @@
 // =====================================================================
 // payment-webhook — Confirmation de paiement FedaPay et GeniusPay
 //
-// C'est ici, et nulle part ailleurs, qu'un abonnement s'active. Le
+// C'est ici, et nulle part ailleurs, qu'un abonnement (ouvrier ou
+// annonceur) ou une mise en avant s'active. Le
 // téléphone ne peut pas le faire : `activate_subscription()` a son droit
 // d'exécution révoqué pour `anon` et `authenticated`, et les tables
 // `subscriptions` et `payments` n'acceptent aucune écriture cliente.
@@ -91,7 +92,24 @@ Deno.serve(async (req) => {
 
     // Idempotence : les deux fournisseurs peuvent livrer le même événement
     // plusieurs fois, et FedaPay le fait explicitement en cas de réessai.
-    if (payment.status === 'success') return ok('Déjà traité');
+    // Exception : les offres annonceurs se rejouent sans risque (la base
+    // n'accorde rien deux fois). Un réessai après un échec d'activation
+    // doit donc les reposer, au lieu de s'arrêter sur « Déjà traité ».
+    if (payment.status === 'success') {
+      if (payment.purpose === 'dealer_plan' || payment.purpose === 'vehicle_boost') {
+        const { error } = await admin.rpc('vehicles_apply_payment', {
+          p_payment: payment.id,
+        });
+        if (error) {
+          console.error('vehicles_apply_payment (réessai)', payment.id, error);
+          return new Response(JSON.stringify({ error: error.message }), {
+            status: 500,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+      }
+      return ok('Déjà traité');
+    }
 
     if (event.failed) {
       await admin
@@ -174,6 +192,24 @@ Deno.serve(async (req) => {
       if (notifyError) console.warn('notification abonnement', notifyError);
 
       return ok('Abonnement activé');
+    }
+
+    // Offres annonceurs du module Véhicules : la base fait tout (droit
+    // accordé, notification) et ignore un second passage du même paiement.
+    if (payment.purpose === 'dealer_plan' || payment.purpose === 'vehicle_boost') {
+      const { error } = await admin.rpc('vehicles_apply_payment', {
+        p_payment: payment.id,
+      });
+      if (error) {
+        console.error('vehicles_apply_payment', payment.id, error);
+        // 500 : le paiement est encaissé mais le droit n'est pas posé —
+        // le réessai du fournisseur doit avoir lieu.
+        return new Response(JSON.stringify({ error: error.message }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return ok('Offre annonceur activée');
     }
 
     if (payment.purpose === 'credits') {

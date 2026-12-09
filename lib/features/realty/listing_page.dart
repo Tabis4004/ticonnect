@@ -3,9 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
-import '../../services/ads_service.dart';
 import '../../services/realty_service.dart';
-import '../../widgets/ad_intro.dart';
 import '../../widgets/common.dart';
 import 'realty_widgets.dart';
 
@@ -72,22 +70,7 @@ class _ListingPageState extends State<ListingPage> {
 
   Future<void> _ouvrir() async {
     setState(() => _busy = true);
-    UnlockResult res;
-
-    if (RealtyService.unlockMode == 'video') {
-      // L'écran d'introduction n'est pas décoratif : AdMob exige, pour le
-      // format récompensé, qu'on annonce la récompense et qu'on laisse
-      // refuser. Le retirer met le compte en infraction.
-      final accepte =
-          await AdIntro.ask(context, AdKeys.realtyUnlockRewarded);
-      if (!accepte || !mounted) {
-        setState(() => _busy = false);
-        return;
-      }
-      res = await RealtyService.unlockByWatchingAd(widget.listingId);
-    } else {
-      res = await RealtyService.unlock(widget.listingId);
-    }
+    final res = await RealtyService.unlock(widget.listingId);
 
     if (!mounted) return;
     if (res.ok) {
@@ -189,10 +172,6 @@ class _ListingPageState extends State<ListingPage> {
   Widget _bloqueFerme() {
     final mode = RealtyService.unlockMode;
     final (titre, sousTitre) = switch (mode) {
-      'video' => (
-          'Regarder une vidéo pour ouvrir',
-          'Une courte vidéo, et l\'annonce reste ouverte pour toi.',
-        ),
       'payant' => (
           'Ouvrir cette annonce',
           'Les ouvertures payantes ne sont pas encore disponibles.',
@@ -223,9 +202,7 @@ class _ListingPageState extends State<ListingPage> {
           width: double.infinity,
           child: FilledButton.icon(
             onPressed: (_busy || mode == 'payant') ? null : _ouvrir,
-            icon: Icon(mode == 'video'
-                ? Icons.play_circle_outline
-                : Icons.lock_open_outlined),
+            icon: const Icon(Icons.lock_open_outlined),
             label: Text(_busy ? 'Un instant…' : titre),
           ),
         ),

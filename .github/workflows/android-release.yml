@@ -15,8 +15,6 @@
 #   ANDROID_KEYSTORE_PASSWORD  mot de passe du keystore
 #   ANDROID_KEY_PASSWORD       mot de passe de la clé (souvent identique)
 #   ANDROID_KEY_ALIAS          alias de la clé (« upload » chez toi)
-#   ADMOB_APP_ID               facultatif — App ID AdMob réel. Absent, le
-#                              build utilise l'App ID de test de Google.
 #
 # Pour encoder le keystore :
 #   ./encode_keystore.sh
@@ -30,15 +28,6 @@ name: Build Android signé
 
 on:
   workflow_dispatch:
-    inputs:
-      ads_test:
-        description: >-
-          Mode test AdMob. Laisse « true » tant que les unités
-          publicitaires de production ne sont pas créées : publier avec
-          de vraies unités non configurées ne rapporte rien et fausse
-          les statistiques.
-        type: boolean
-        default: true
   push:
     tags:
       - 'v*'
@@ -120,20 +109,6 @@ jobs:
           keyPassword=$KEY_PASS
           EOF
 
-      # Absent, le build retombe sur l'App ID de test : l'application
-      # démarre normalement mais ne sert aucune vraie publicité.
-      - name: App ID AdMob
-        env:
-          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
-        run: |
-          set -euo pipefail
-          if [ -n "${ADMOB_APP_ID:-}" ]; then
-            printf 'admobAppId=%s\n' "$ADMOB_APP_ID" > android/admob.properties
-            echo "App ID AdMob de production injecté."
-          else
-            echo "::notice::ADMOB_APP_ID absent — App ID de test de Google utilisé."
-          fi
-
       - name: Dépendances
         run: flutter pub get
 
@@ -146,30 +121,10 @@ jobs:
         run: flutter test
 
       - name: APK
-        run: flutter build apk --release --dart-define=ADS_TEST=${{ inputs.ads_test || 'true' }}
+        run: flutter build apk --release
 
       - name: AAB
-        run: flutter build appbundle --release --dart-define=ADS_TEST=${{ inputs.ads_test || 'true' }}
-
-      # Contrôle de dernière minute : un manifeste contenant encore un
-      # placeholder d'App ID fait planter l'application au lancement,
-      # depuis un ContentProvider, avant même le premier écran. C'est le
-      # bug qui a coûté trois versions.
-      - name: Vérification du manifeste
-        run: |
-          set -euo pipefail
-          manifest=$(find build/app/intermediates -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
-          if [ -z "$manifest" ]; then
-            echo "::warning::Manifeste fusionné introuvable, contrôle ignoré."
-            exit 0
-          fi
-          id=$(grep -A2 'com.google.android.gms.ads.APPLICATION_ID' "$manifest" \
-               | grep -o 'ca-app-pub-[0-9]\{16\}~[0-9]\{10\}' | head -1 || true)
-          if [ -z "$id" ]; then
-            echo "::error::Aucun App ID AdMob valide dans le manifeste fusionné."
-            exit 1
-          fi
-          echo "App ID embarqué : $id"
+        run: flutter build appbundle --release
 
       - name: Renommage
         run: |
@@ -192,5 +147,5 @@ jobs:
       - name: Effacement de la clé
         if: always()
         run: |
-          rm -f android/key.properties android/admob.properties
+          rm -f android/key.properties
           rm -f "$RUNNER_TEMP/upload-keystore.jks"

@@ -5,7 +5,6 @@ import '../../core/formatters.dart';
 import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../models/models.dart';
-import '../../services/ads_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/session.dart';
 import '../../widgets/common.dart';
@@ -27,7 +26,6 @@ class WalletPage extends StatefulWidget {
 class _WalletPageState extends State<WalletPage> {
   List<CreditTransaction> _history = [];
   bool _loading = true;
-  bool _watchingAd = false;
 
   @override
   void initState() {
@@ -44,22 +42,6 @@ class _WalletPageState extends State<WalletPage> {
       if (mounted) showError(context, humanError(e));
     }
     if (mounted) setState(() => _loading = false);
-  }
-
-  /// Gagner un crédit en regardant une vidéo — opt-in explicite.
-  Future<void> _earnCredit() async {
-    setState(() => _watchingAd = true);
-    final id = await AdsService.showRewarded(AdKeys.unlockRewarded);
-    if (!mounted) return;
-    setState(() => _watchingAd = false);
-
-    if (id == null) {
-      showError(context,
-          "La récompense n'a pas pu être validée. Réessaie dans un moment.");
-    } else {
-      showOk(context, 'Crédit ajouté');
-      await _load();
-    }
   }
 
   @override
@@ -102,15 +84,6 @@ class _WalletPageState extends State<WalletPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(children: [
-              if (_watchingAd)
-                const Loading()
-              else
-                FilledButton.icon(
-                  onPressed: _earnCredit,
-                  icon: const Icon(Icons.play_circle_outline_rounded),
-                  label: const Text('Regarder une vidéo (+1 crédit)'),
-                ),
-              const SizedBox(height: 10),
               OutlinedButton.icon(
                 onPressed: () => showDialog(
                   context: context,

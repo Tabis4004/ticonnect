@@ -1,6 +1,5 @@
 import '../core/supabase.dart';
 import '../models/models.dart';
-import 'ads_service.dart';
 
 /// Résultat d'une tentative de déverrouillage.
 enum UnlockOutcome { success, cancelled, notVerified, noCredits, error }
@@ -93,34 +92,6 @@ class ContactService {
         return UnlockResult(UnlockOutcome.noCredits, msg);
       }
       return UnlockResult(UnlockOutcome.error, msg);
-    }
-  }
-
-  /// Déverrouillage par publicité récompensée.
-  ///
-  /// À n'appeler qu'après un geste explicite de l'utilisateur. La récompense
-  /// n'est acceptée que si AdMob l'a vérifiée côté serveur.
-  static Future<UnlockResult> unlockClientWithAd({
-    required String clientId,
-    required String jobId,
-  }) async {
-    final impressionId = await AdsService.showRewarded(AdKeys.unlockRewarded);
-    if (impressionId == null) {
-      return const UnlockResult(
-        UnlockOutcome.notVerified,
-        "La vidéo n'a pas pu être validée. Réessaie ou utilise un crédit.",
-      );
-    }
-
-    try {
-      await db.rpc('unlock_contact', params: {
-        'p_target_profile_id': clientId,
-        'p_job_id': jobId,
-        'p_ad_impression_id': impressionId,
-      });
-      return const UnlockResult(UnlockOutcome.success);
-    } catch (e) {
-      return UnlockResult(UnlockOutcome.error, humanError(e));
     }
   }
 }

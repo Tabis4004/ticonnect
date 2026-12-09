@@ -5,10 +5,12 @@ import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../services/realty_service.dart';
 import '../../services/session.dart';
+import '../../services/vehicles_service.dart';
 import '../../widgets/pastel_nav_bar.dart';
 import '../jobs/my_jobs_page.dart';
 import '../profile/admin_page.dart';
 import '../realty/realty_list_page.dart';
+import '../vehicles/vehicles_list_page.dart';
 import '../worker/job_feed_page.dart';
 import '../workers/worker_search_page.dart';
 
@@ -89,6 +91,15 @@ class HomePage extends StatelessWidget {
           tint: NavTints.immobilier.tint,
           ink: NavTints.immobilier.ink,
           page: () => const RealtyListPage(),
+        ),
+      if (VehiclesService.enabled || session.isAdmin)
+        _Service(
+          icon: Icons.directions_car_outlined,
+          label: 'Véhicules',
+          detail: 'Acheter ou louer une voiture',
+          tint: NavTints.vehicules.tint,
+          ink: NavTints.vehicules.ink,
+          page: () => const VehiclesListPage(),
         ),
       if (session.isAdmin)
         _Service(

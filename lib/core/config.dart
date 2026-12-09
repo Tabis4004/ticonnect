@@ -40,8 +40,4 @@ class AppConfig {
   static const devEmail = String.fromEnvironment('DEV_EMAIL');
   static const devPassword = String.fromEnvironment('DEV_PASSWORD');
   static bool get hasDevCredentials => devEmail.isNotEmpty;
-
-  /// Mode test AdMob. À passer à false uniquement pour une build de production
-  /// avec de vrais identifiants d'unités publicitaires.
-  static const adsTestMode = bool.fromEnvironment('ADS_TEST', defaultValue: true);
 }

@@ -13,7 +13,6 @@ import 'features/auth/forced_password_page.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/shell/app_shell.dart';
 import 'features/update/update_gate.dart';
-import 'services/ads_service.dart';
 import 'services/push_service.dart';
 import 'services/session.dart';
 import 'widgets/common.dart';
@@ -30,12 +29,9 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
 
-  // Le SDK publicitaire s'initialise en arrière-plan : on ne bloque pas
-  // le premier écran, et une absence de réseau ne fige pas l'application.
-  unawaited(AdsService.init());
-
-  // Idem pour les notifications : demander la permission ne doit pas
-  // retarder l'affichage, et un refus n'empêche rien d'autre.
+  // Les notifications s'initialisent en arrière-plan : demander la
+  // permission ne doit pas retarder l'affichage, et un refus n'empêche
+  // rien d'autre.
   unawaited(PushService.init());
 
   runApp(const TiconnectApp());
@@ -48,35 +44,7 @@ class TiconnectApp extends StatefulWidget {
   State<TiconnectApp> createState() => _TiconnectAppState();
 }
 
-class _TiconnectAppState extends State<TiconnectApp>
-    with WidgetsBindingObserver {
-  /// Le premier passage au premier plan est celui du démarrage. AdMob
-  /// interdit d'y afficher une publicité de retour — et la sanctionne.
-  bool _firstResume = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
-    final first = _firstResume;
-    _firstResume = false;
-    // L'emplacement est désactivé par défaut en base : rien ne s'affiche
-    // tant qu'un administrateur ne l'active pas, ce qui laisse le temps de
-    // juger sur des chiffres réels si la gêne vaut le revenu.
-    unawaited(AdsService.maybeShowAppOpen(firstLaunch: first));
-  }
-
+class _TiconnectAppState extends State<TiconnectApp> {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(

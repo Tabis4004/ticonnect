@@ -14,7 +14,7 @@ String humanError(Object error) {
   if (error is PostgrestException) {
     final msg = error.message;
     if (msg.contains('Credits insuffisants') || msg.contains('Crédits insuffisants')) {
-      return "Tu n'as plus de crédits. Regarde une vidéo ou recharge ton compte.";
+      return "Tu n'as plus de crédits.";
     }
     if (msg.contains('Recompense publicitaire') || msg.contains('Récompense publicitaire')) {
       return "Cette récompense n'est plus valable. Réessaie avec une nouvelle vidéo.";

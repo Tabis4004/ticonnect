@@ -5,6 +5,7 @@ import '../../core/supabase.dart';
 import '../../core/theme.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/common.dart';
+import '../vehicles/admin_vehicles_page.dart';
 import 'admin_explorer_page.dart';
 import 'admin_roles_page.dart';
 import 'settings_page.dart';
@@ -25,12 +26,8 @@ class _AdminPageState extends State<AdminPage> {
   Map<String, int> _stats = {};
   List<Map<String, dynamic>> _reports = [];
   List<Map<String, dynamic>> _leaks = [];
-  List<Map<String, dynamic>> _adRevenue = [];
-  List<Map<String, dynamic>> _adDiag = [];
   List<Map<String, dynamic>> _jobs = [];
-  Map<String, dynamic>? _ssvHealth;
   String? _role;
-  int _demoAds = 0;
   bool _isSuper = false;
   bool _busyJobs = false;
   bool _loading = true;
@@ -89,7 +86,6 @@ class _AdminPageState extends State<AdminPage> {
         'Candidatures': await _count('job_applications'),
         'Mises en relation': await _count('contact_unlocks'),
         'Avis': await _count('reviews'),
-        'Impressions pub': await _count('ad_impressions'),
         'Abonnements actifs': await _countWhere('subscriptions', 'status', 'active'),
       };
 
@@ -126,28 +122,6 @@ class _AdminPageState extends State<AdminPage> {
         _response = null;
       }
 
-      // Deux appels tolérants à l'échec : tant que les migrations `ad_rewards` et `ad_revenue_reporting`
-      // ne sont pas appliquées, ces fonctions n'existent pas et le reste
-      // du tableau de bord doit continuer à s'afficher.
-      try {
-        _adRevenue = List<Map<String, dynamic>>.from(
-            await db.rpc('ad_revenue_summary', params: {'p_days': 14}));
-      } catch (_) {
-        _adRevenue = [];
-      }
-      try {
-        final rows = List<Map<String, dynamic>>.from(
-            await db.rpc('ad_ssv_health'));
-        _ssvHealth = rows.isEmpty ? null : rows.first;
-      } catch (_) {
-        _ssvHealth = null;
-      }
-      try {
-        _adDiag = List<Map<String, dynamic>>.from(
-            await db.rpc('ad_diagnostics', params: {'p_limit': 15}));
-      } catch (_) {
-        _adDiag = [];
-      }
       try {
         _role = await db.rpc('admin_role') as String?;
         _isSuper = _role == 'superadmin';
@@ -157,24 +131,6 @@ class _AdminPageState extends State<AdminPage> {
         _isSuper = false;
       }
 
-      // Compte les impressions servies par les unités de démonstration de
-      // Google. Une version compilée sans `ADS_TEST=false` fonctionne
-      // parfaitement, affiche des annonces, et ne rapporte rien : rien dans
-      // l'application ne le signale, et le seul symptôme est un revenu qui
-      // reste à zéro. Ce compteur est le garde-fou.
-      try {
-        final r = await db
-            .from('ad_impressions')
-            .select('*')
-            .like('ad_unit_id', 'ca-app-pub-3940256099942544%')
-            .gte('created_at',
-                DateTime.now().toUtc().subtract(const Duration(days: 7))
-                    .toIso8601String())
-            .count();
-        _demoAds = r.count;
-      } catch (_) {
-        _demoAds = 0;
-      }
       try {
         _jobs = List<Map<String, dynamic>>.from(await db
             .from('job_requests')
@@ -246,11 +202,23 @@ class _AdminPageState extends State<AdminPage> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.all(16), children: [
-                if (_demoAds > 0) ...[
-                  _demoAdsWarning(),
-                  const SizedBox(height: 16),
-                ],
                 _explorerCard(),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.directions_car_outlined, color: AppTheme.primary),
+                    title: const Text('Véhicules — modération'),
+                    subtitle: const Text('Annonceurs et véhicules à valider, offres payées hors application'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AdminVehiclesPage()),
+                      );
+                      if (mounted) await _load();
+                    },
+                  ),
+                ),
                 const SizedBox(height: 24),
                 GridView.count(
                   crossAxisCount: 2,
@@ -288,13 +256,7 @@ class _AdminPageState extends State<AdminPage> {
                 const SizedBox(height: 24),
                 _jobsCard(),
                 const SizedBox(height: 24),
-                _adDiagnosticsCard(),
-                const SizedBox(height: 24),
-                _adRevenueCard(),
-                const SizedBox(height: 24),
                 _responseCard(),
-                const SizedBox(height: 24),
-                _adPlacementCard(),
                 const SizedBox(height: 24),
                 const Text('Signalements ouverts',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
@@ -372,30 +334,6 @@ class _AdminPageState extends State<AdminPage> {
             ),
     );
   }
-
-  /// Une étape de l'entonnoir publicitaire.
-  ///
-  /// Séparer les trois n'est pas un raffinement d'affichage : ce sont trois
-  /// problèmes différents, avec trois responsables différents. Un
-  /// remplissage bas relève d'AdMob et de la maturité du compte ; une
-  /// complétion basse relève du produit et du placement ; seule une
-  /// vérification basse met en cause le code.
-  static Widget _funnel(String label, double? ratio, String hint) => Expanded(
-        child: Tooltip(
-          message: hint,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              ratio == null ? '—' : '${(ratio * 100).toStringAsFixed(0)} %',
-              style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primary),
-            ),
-            Text(label,
-                style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          ]),
-        ),
-      );
 
   /// Réactivité des ouvriers, mesurée sur la messagerie interne.
   ///
@@ -713,340 +651,4 @@ class _AdminPageState extends State<AdminPage> {
       ]),
     );
   }
-
-  /// Alerte : la version distribuée sert des unités de démonstration.
-  ///
-  /// Le symptôme est trompeur — l'application marche, les annonces
-  /// s'affichent, les utilisateurs regardent les vidéos jusqu'au bout, les
-  /// boosts sont accordés. Seul le revenu reste à zéro, et rien ne dit
-  /// pourquoi. La cause est toujours la même : un bundle compilé sans
-  /// `ADS_TEST=false`.
-  Widget _demoAdsWarning() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFDECEA),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade200),
-      ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Annonces de démonstration en circulation',
-                style: TextStyle(
-                    fontWeight: FontWeight.bold, color: Colors.red.shade900)),
-            const SizedBox(height: 4),
-            Text(
-              '$_demoAds impression(s) sur les sept derniers jours ont été '
-              'servies par les unités de test de Google. Elles ne rapportent '
-              'rien. Une version compilée sans ADS_TEST=false est distribuée : '
-              'refais un bundle avec ./build_aab.sh puis dépose-le.',
-              style: TextStyle(fontSize: 12, color: Colors.red.shade900),
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  /// Diagnostic de la chaîne de récompense.
-  ///
-  /// Vérifier qu'un boost a fonctionné demandait cinq requêtes SQL et la
-  /// connaissance de subtilités invisibles : qu'une unité de démonstration
-  /// ne déclenche jamais de rappel, ou qu'un profil sous la note plancher
-  /// reste au classement organique même boosté. Les deux se manifestent
-  /// par « rien ne se passe ».
-  ///
-  /// Chaque ligne dit où la chaîne s'est arrêtée, et pourquoi.
-  Widget _adDiagnosticsCard() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE6EAE7)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Diagnostic publicitaire',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        const Text(
-          'Les derniers visionnages, étape par étape : affichée, vérifiée '
-          'par Google, échangée contre une mise en avant, boost actif.',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
-        ),
-        const SizedBox(height: 12),
-        if (_adDiag.isEmpty)
-          const Text('Aucune impression enregistrée.',
-              style: TextStyle(fontSize: 12, color: Colors.black54))
-        else
-          for (final d in _adDiag) ...[
-            _diagRow(d),
-            const Divider(height: 18),
-          ],
-      ]),
-    );
-  }
-
-  Widget _diagRow(Map<String, dynamic> d) {
-    final etape = '${d['etape']}';
-    final mode = '${d['mode']}';
-    final blocage = d['blocage'] as String?;
-    final reste = '${d['boost_restant']}';
-
-    // Vert seulement au bout de la chaîne : tant qu'un boost n'est pas
-    // actif, rien n'a produit d'effet visible pour l'ouvrier.
-    final abouti = etape.startsWith('4/4');
-    final couleur = abouti
-        ? AppTheme.primary
-        : (mode == 'TEST' ? Colors.orange.shade700 : Colors.red.shade600);
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Icon(abouti ? Icons.check_circle : Icons.radio_button_unchecked,
-            size: 16, color: couleur),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(etape,
-              style: TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: couleur)),
-        ),
-        if (reste != '—')
-          Text('reste $reste',
-              style: const TextStyle(fontSize: 12, color: Colors.black54)),
-      ]),
-      const SizedBox(height: 2),
-      Text(
-        '${d['emplacement']} · ${d['ouvrier'] ?? "?"} · mode $mode'
-        '${d['note'] == null ? "" : " · note ${d['note']}"}'
-        '${d['sponsorisable'] == true ? " · sponsorisable" : ""}',
-        style: const TextStyle(fontSize: 11, color: Colors.black45),
-      ),
-      if (blocage != null) ...[
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF4E5),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(blocage,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF7A4B00))),
-        ),
-      ],
-    ]);
-  }
-
-  /// Revenu publicitaire et santé de la vérification serveur.
-  ///
-  /// Toutes les projections du modèle reposent sur un eCPM estimé, faute
-  /// de donnée publique pour la région. Ce tableau le remplace par le
-  /// chiffre réel — le seul qui dise si le modèle tient.
-  ///
-  /// Le taux de vérification est l'autre indicateur critique : s'il
-  /// s'effondre, les ouvriers regardent des vidéos sans jamais obtenir
-  /// leur mise en avant. On encaisse la gêne sans livrer la contrepartie,
-  /// et c'est invisible depuis la console AdMob.
-  Widget _adRevenueCard() {
-    // Trois taux distincts, et un seul qui met en cause `admob-ssv`.
-    //
-    // L'ancienne version divisait les vérifiées par toutes les tentatives et
-    // attribuait l'écart à l'Edge Function. Sur 21 tentatives : 9 n'avaient
-    // jamais chargé, 10 avaient été abandonnées en cours de vidéo, 2 avaient
-    // été récompensées — et vérifiées toutes les deux. La fonction traitait
-    // 100 % de ce qui lui arrivait ; l'alerte envoyait chercher une panne
-    // là où il n'y en avait pas.
-    final h = _ssvHealth;
-    final attempts = (h?['attempts'] as num?)?.toInt() ?? 0;
-    final earned = (h?['earned'] as num?)?.toInt() ?? 0;
-    final fill = (h?['fill_ratio'] as num?)?.toDouble();
-    final completion = (h?['completion_ratio'] as num?)?.toDouble();
-    final ratio = (h?['verified_ratio'] as num?)?.toDouble();
-
-    // On n'accuse la callback que si des récompenses ont réellement été
-    // gagnées sans être confirmées. Aucun visionnage complet : rien à dire.
-    final alert = earned > 0 && (ratio ?? 1) < 0.5;
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-            color: alert ? Colors.red.shade200 : const Color(0xFFE6EAE7)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Revenu publicitaire — 14 jours',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        if (attempts == 0)
-          const Text('Aucune vidéo récompensée demandée sur les dernières 24 h.',
-              style: TextStyle(fontSize: 12, color: Colors.black54))
-        else ...[
-          Row(children: [
-            _funnel('Remplissage', fill,
-                'annonces servies par AdMob sur les demandes'),
-            _funnel('Complétion', completion,
-                'vidéos regardées jusqu\'au bout'),
-            _funnel('Vérification', ratio,
-                'récompenses confirmées par la callback'),
-          ]),
-          const SizedBox(height: 8),
-          Row(children: [
-            Icon(alert ? Icons.error_outline : Icons.verified_outlined,
-                size: 18, color: alert ? Colors.red : AppTheme.primary),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                alert
-                    ? 'Des récompenses gagnées ne sont pas confirmées : '
-                        'vérifie que l\'URL de vérification serveur est bien '
-                        'déclarée dans la console AdMob.'
-                    : earned == 0
-                        ? 'Aucun visionnage mené à son terme en 24 h — rien à '
-                            'vérifier côté serveur. Un remplissage ou une '
-                            'complétion bas ne relèvent pas de l\'Edge Function.'
-                        : 'Callback de vérification saine sur $earned '
-                            'récompense(s) gagnée(s).',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: alert ? Colors.red : Colors.black54,
-                  fontWeight: alert ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ),
-          ]),
-        ],
-        const SizedBox(height: 12),
-        if (_adRevenue.isEmpty)
-          const Text('Aucune impression enregistrée sur la période.',
-              style: TextStyle(fontSize: 12, color: Colors.black54))
-        else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: 18,
-              headingRowHeight: 34,
-              dataRowMinHeight: 30,
-              dataRowMaxHeight: 38,
-              columns: const [
-                DataColumn(label: Text('Jour', style: TextStyle(fontSize: 12))),
-                DataColumn(
-                    label: Text('Emplacement', style: TextStyle(fontSize: 12))),
-                DataColumn(
-                    label: Text('Impr.', style: TextStyle(fontSize: 12)),
-                    numeric: true),
-                DataColumn(
-                    label: Text('Vérif.', style: TextStyle(fontSize: 12)),
-                    numeric: true),
-                DataColumn(
-                    label: Text('Revenu', style: TextStyle(fontSize: 12)),
-                    numeric: true),
-              ],
-              rows: [
-                for (final r in _adRevenue.take(40))
-                  DataRow(cells: [
-                    DataCell(Text('${r['day']}'.substring(5),
-                        style: const TextStyle(fontSize: 12))),
-                    DataCell(Text('${r['placement_key']}',
-                        style: const TextStyle(fontSize: 12))),
-                    DataCell(Text('${r['impressions']}',
-                        style: const TextStyle(fontSize: 12))),
-                    DataCell(Text('${r['verified']}',
-                        style: const TextStyle(fontSize: 12))),
-                    DataCell(Text(
-                        '${(r['estimated_revenue'] as num? ?? 0).toStringAsFixed(4)} \$',
-                        style: const TextStyle(fontSize: 12))),
-                  ]),
-              ],
-            ),
-          ),
-        const SizedBox(height: 8),
-        const Text(
-          'La colonne Revenu n\'est alimentée que si l\'API de reporting '
-          'AdMob est branchée. Sans elle, croise le nombre d\'impressions '
-          'avec le revenu de la console AdMob pour obtenir ton eCPM réel '
-          'par emplacement.',
-          style: TextStyle(fontSize: 11, color: Colors.black45),
-        ),
-      ]),
-    );
-  }
-
-  /// Renvoi vers l'écran de réglages, plutôt qu'un second jeu de contrôles.
-  ///
-  /// Cette carte pilotait autrefois le placement client avec ses propres
-  /// boutons, et affichait le réglage ouvrier en texte mort. D'où une
-  /// confusion légitime : on croyait que le côté ouvrier n'existait pas,
-  /// alors qu'il n'était simplement pas réglable ICI.
-  ///
-  /// Deux interfaces pour une même donnée, dont une incomplète : la moins
-  /// complète gagne toujours, parce que c'est celle qu'on trouve en premier.
-  /// L'écran de réglages les expose toutes, générées depuis la base.
-  Widget _adPlacementCard() {
-    final client = SettingsService.string(
-        SettingKeys.clientJobAdPlacement, 'after');
-    final worker = SettingsService.string(
-        SettingKeys.workerApplyAdPlacement, 'rewarded');
-
-    String label(String v) => switch (v) {
-          'before' => 'avant',
-          'after' => 'après',
-          'rewarded' => 'récompensée',
-          _ => 'aucune',
-        };
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE6EAE7)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Réglages en vigueur',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        _line('Publicité client', label(client)),
-        _line('Publicité ouvrier', label(worker)),
-        _line('Sponsorisé', '1 sur '
-            '${SettingsService.integer(SettingKeys.sponsoredSlotRatio, 4)}'),
-        _line('Note plancher',
-            '${SettingsService.decimal(SettingKeys.sponsoredMinRating, 3.5)}'),
-        _line('Boost par vidéo',
-            '${SettingsService.integer(SettingKeys.boostDurationHours, 6)} h '
-            '(max ${SettingsService.integer(SettingKeys.boostMaxHours, 24)} h)'),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.tune, size: 18),
-            label: const Text('Modifier les réglages'),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SettingsPage()),
-              );
-              if (mounted) await _load();
-            },
-          ),
-        ),
-      ]),
-    );
-  }
-
-  static Widget _line(String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(children: [
-          Expanded(
-            child: Text(label,
-                style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          ),
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w600)),
-        ]),
-      );
 }

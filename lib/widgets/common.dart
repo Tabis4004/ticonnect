@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/formatters.dart';
 import '../core/theme.dart';
 import '../models/models.dart';
-import '../services/ads_service.dart';
 
 class Loading extends StatelessWidget {
   const Loading({super.key});
@@ -79,40 +78,6 @@ class VerifiedBadge extends StatelessWidget {
         message: 'Identité vérifiée',
         child: Icon(Icons.verified_rounded, size: 16, color: AppTheme.primary),
       );
-}
-
-/// Bannière publicitaire pilotée par la table `ad_placements`.
-///
-/// Rend un espace nul tant qu'aucune publicité n'est disponible — ce qui est
-/// le cas permanent sur le web, où AdMob n'existe pas.
-class AdBannerSlot extends StatefulWidget {
-  final String placementKey;
-  const AdBannerSlot({super.key, required this.placementKey});
-
-  @override
-  State<AdBannerSlot> createState() => _AdBannerSlotState();
-}
-
-class _AdBannerSlotState extends State<AdBannerSlot> {
-  Widget? _banner;
-
-  @override
-  void initState() {
-    super.initState();
-    _prepare();
-  }
-
-  Future<void> _prepare() async {
-    if (!AdsService.supported) return;
-    // La configuration vient de la base : il faut qu'elle soit chargée avant
-    // de savoir si l'emplacement est actif et quel identifiant d'unité utiliser.
-    await AdsService.init();
-    if (!mounted) return;
-    setState(() => _banner = AdsService.bannerWidget(widget.placementKey));
-  }
-
-  @override
-  Widget build(BuildContext context) => _banner ?? const SizedBox.shrink();
 }
 
 class WorkerCard extends StatelessWidget {
