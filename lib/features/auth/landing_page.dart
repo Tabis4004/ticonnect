@@ -44,7 +44,9 @@ class _LandingPageState extends State<LandingPage> {
       'https://images.unsplash.com/$id?auto=format&fit=crop&q=70&w=$w';
 
   // Photos : Lagos (Nigeria), Ouganda, Lagos, Dar es Salaam (Tanzanie).
-  static final _hero = _photo('photo-1739269552505-9263189ce9eb', w: 1600);
+  // Bannière du haut : ouvrier, maison, voiture — embarquée dans l'application
+  // pour s'afficher tout de suite, sans attendre le réseau.
+  static const _hero = 'assets/images/landing_hero.jpg';
   static final _worker = _photo('photo-1765808376624-aba74b96859f');
   static final _client = _photo('photo-1612945533817-805cc7c32720');
   static final _realty = _photo('photo-1581369491365-dd0a4eb8b74d');
@@ -227,7 +229,12 @@ class _LandingPageState extends State<LandingPage> {
     return SizedBox(
       height: 560,
       child: Stack(fit: StackFit.expand, children: [
-        _NetImage(_hero, fallback: AppTheme.primaryDark),
+        Image.asset(
+          _hero,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: AppTheme.primaryDark),
+        ),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
